@@ -6,11 +6,13 @@
 drop trigger if exists on_video_correction_update on public.video_corrections;
 drop trigger if exists on_video_correction_insert on public.video_corrections;
 drop trigger if exists on_exercise_log_insert     on public.exercise_logs;
+drop trigger if exists on_session_completed        on public.sessions;
 drop trigger if exists on_auth_user_created        on auth.users;
 
 drop function if exists public.notify_student_on_review();
 drop function if exists public.notify_trainer_on_video();
 drop function if exists public.notify_trainer_on_log();
+drop function if exists public.notify_trainer_on_session_completed();
 drop function if exists public.handle_new_user();
 
 drop table if exists public.notifications       cascade;
@@ -71,6 +73,7 @@ create table public.sessions (
   scheduled_date date,
   notes          text,
   status         text not null default 'pending' check (status in ('pending','active','completed')),
+  logged_by_trainer boolean not null default false,
   created_at     timestamptz not null default now()
 );
 
@@ -192,33 +195,42 @@ create policy "Users manage own notifications"
   on public.notifications for all
   using (auth.uid() = user_id);
 
+-- Hard safety net: at most one 'session_logged' notification per trainer per session
+create unique index uq_notifications_session_logged
+  on public.notifications (user_id, reference_id)
+  where (type = 'session_logged');
+
 -- ── Triggers de notificaciones ──────────────────────────────
-create or replace function public.notify_trainer_on_log()
+-- Fires once per session (on completion), not once per exercise_log row.
+create or replace function public.notify_trainer_on_session_completed()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  v_trainer_id  uuid;
   v_student_name text;
-  v_session_name text;
 begin
-  select p.trainer_id, p.full_name into v_trainer_id, v_student_name
-    from public.profiles p where p.id = new.student_id;
+  -- Skip when the trainer completed the session on the student's behalf
+  if new.logged_by_trainer = true then
+    return new;
+  end if;
 
-  select s.name into v_session_name
-    from public.sessions s where s.id = new.session_id;
+  if new.trainer_id is not null then
+    select p.full_name into v_student_name
+      from public.profiles p where p.id = new.student_id;
 
-  if v_trainer_id is not null then
     insert into public.notifications (user_id, type, message, reference_id)
-    values (v_trainer_id, 'session_logged',
-            v_student_name || ' registro actividad en "' || v_session_name || '"',
-            new.session_id);
+    values (new.trainer_id, 'session_logged',
+            coalesce(v_student_name, 'Tu alumno') || E' registró actividad en "' || new.name || '"',
+            new.id)
+    on conflict (user_id, reference_id) where (type = 'session_logged') do nothing;
   end if;
   return new;
 end;
 $$;
 
-create trigger on_exercise_log_insert
-  after insert on public.exercise_logs
-  for each row execute procedure public.notify_trainer_on_log();
+create trigger on_session_completed
+  after update of status on public.sessions
+  for each row
+  when (new.status = 'completed' and old.status is distinct from 'completed')
+  execute procedure public.notify_trainer_on_session_completed();
 
 create or replace function public.notify_trainer_on_video()
 returns trigger language plpgsql security definer set search_path = public as $$

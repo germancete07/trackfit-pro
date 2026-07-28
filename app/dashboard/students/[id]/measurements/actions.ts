@@ -15,6 +15,15 @@ export async function addMeasurementAction(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "No autenticado" };
 
+  // Verify trainer owns this student
+  const { data: student } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", studentId)
+    .eq("trainer_id", user.id)
+    .maybeSingle();
+  if (!student) return { error: "Alumno no encontrado" };
+
   function toNum(v: string) { const n = parseFloat(v); return isNaN(n) ? null : n; }
 
   const { error } = await supabase.from("body_measurements").insert({

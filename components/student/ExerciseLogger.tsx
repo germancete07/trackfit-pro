@@ -10,6 +10,7 @@ import { useTimer } from "@/components/shared/TimerContext";
 import { SessionComplete } from "@/components/student/SessionComplete";
 import { finishSessionAction, getPrevMaxAction, notifyPRAction } from "@/app/dashboard/my-sessions/actions";
 import { Modal } from "@/components/ui/Modal";
+import { parseRepsText, isValidActualRep } from "@/lib/repsParsing";
 import type { Exercise, Session } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -18,9 +19,20 @@ interface ExerciseWithLogs extends Exercise {
   exercise_logs: {
     weight_kg: number | null;
     completed_sets: number | null;
+    target_reps: number[] | null;
+    actual_reps: number[] | null;
     rpe: number | null;
     comment: string | null;
   }[];
+}
+
+/**
+ * The reps target actually shown to the student for a given exercise.
+ * Structured target_reps wins; old routines without it fall back to
+ * parsing the legacy free-text `reps` field.
+ */
+function effectiveTargetReps(ex: ExerciseWithLogs): number[] {
+  return ex.target_reps ?? parseRepsText(ex.reps);
 }
 
 interface Props {
@@ -32,6 +44,7 @@ interface Props {
 
 interface SetState {
   weight: string;
+  reps: string;
   checked: boolean;
 }
 
@@ -130,11 +143,19 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       const numSets = Math.max(ex.sets || 1, 1);
       const checkedCount = Math.min(prev?.completed_sets ?? 0, numSets);
       const savedWeight = prev?.weight_kg?.toString() ?? "";
+      const target = effectiveTargetReps(ex);
       init[ex.id] = {
-        sets: Array.from({ length: numSets }, (_, i) => ({
-          weight: savedWeight,
-          checked: i < checkedCount,
-        })),
+        sets: Array.from({ length: numSets }, (_, i) => {
+          // Priority: what the student actually logged before → the
+          // exercise's target for that set → a sane default.
+          const actual = prev?.actual_reps?.[i];
+          const reps = actual ?? target[i] ?? 10;
+          return {
+            weight: savedWeight,
+            reps: String(reps),
+            checked: i < checkedCount,
+          };
+        }),
         rpe: prev?.rpe ?? 7,
         saved: !!prev,
         saving: false,
@@ -167,6 +188,16 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
     }));
   }
 
+  function updateSetReps(exId: string, setIdx: number, reps: string) {
+    setExStates(prev => ({
+      ...prev,
+      [exId]: {
+        ...prev[exId],
+        sets: prev[exId].sets.map((s, i) => i === setIdx ? { ...s, reps } : s),
+      },
+    }));
+  }
+
   function updateRpe(exId: string, rpe: number) {
     setExStates(prev => ({ ...prev, [exId]: { ...prev[exId], rpe } }));
   }
@@ -175,6 +206,22 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
     const ex = exercises.find(e => e.id === exId)!;
     const prevState = exStates[exId];
     const wasChecked = prevState.sets[setIdx].checked;
+    const current = prevState.sets[setIdx];
+
+    // Weight + reps (even the prefilled default) must be loaded before a set
+    // can be marked done. Unchecking never needs validation.
+    if (!wasChecked) {
+      const w = parseFloat(current.weight);
+      const r = parseInt(current.reps, 10);
+      if (!current.weight.trim() || isNaN(w) || w <= 0) {
+        showToast("Ingresá el peso antes de tildar la serie", "error");
+        return;
+      }
+      if (!current.reps.trim() || !isValidActualRep(r)) {
+        showToast("Ingresá reps válidas (4 a 20) antes de tildar la serie", "error");
+        return;
+      }
+    }
 
     const newSets = prevState.sets.map((s, i) =>
       i === setIdx ? { ...s, checked: !s.checked } : s
@@ -195,6 +242,16 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       .filter(w => !isNaN(w) && w > 0);
     const maxWeight = checkedWeights.length > 0 ? Math.max(...checkedWeights) : null;
 
+    // Real reps per set, index-aligned with the sets array; null where the
+    // set isn't checked yet. Snapshot the target used to prefill, so the
+    // comparison stays meaningful even if the routine is edited later.
+    const actualReps = newSets.map(s => {
+      if (!s.checked) return null;
+      const r = parseInt(s.reps, 10);
+      return isNaN(r) ? null : r;
+    });
+    const targetReps = effectiveTargetReps(ex);
+
     // Auto-save to Supabase
     const supabase = createClient();
     const { error } = await supabase.from("exercise_logs").upsert({
@@ -203,6 +260,8 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       session_id: session.id,
       weight_kg: maxWeight,
       completed_sets: checkedCount,
+      target_reps: targetReps.length > 0 ? targetReps : null,
+      actual_reps: actualReps,
       rpe: prevState.rpe,
       logged_at: new Date().toISOString(),
     }, { onConflict: "exercise_id,student_id" });
@@ -310,56 +369,78 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       session.is_deload && ex.exercise_logs?.[0]?.weight_kg
         ? Math.round(ex.exercise_logs[0].weight_kg * 0.6 * 2) / 2
         : null;
+    const target = effectiveTargetReps(ex)[setIdx];
 
     return (
       <div
         key={setIdx}
         className={cn(
-          "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all",
+          "flex flex-col gap-1.5 px-3 py-2.5 rounded-xl transition-all",
           s.checked ? "bg-green-500/10" : "bg-white/[0.04]"
         )}
       >
-        {/* Set label */}
-        <span className="text-xs font-black text-white/25 w-6 text-center flex-shrink-0 tabular-nums">
-          S{setIdx + 1}
-        </span>
-
-        {/* Weight input */}
-        <input
-          type="number"
-          inputMode="decimal"
-          step="0.5"
-          min="0"
-          placeholder={deloadSuggested ? `~${deloadSuggested}` : "—"}
-          value={s.weight}
-          onChange={e => updateSetWeight(exId, setIdx, e.target.value)}
-          className={cn(
-            "flex-1 min-w-0 bg-transparent border-b text-center font-black text-base outline-none py-0.5 transition-colors",
-            s.checked
-              ? "border-green-500/40 text-green-400"
-              : "border-white/10 text-white focus:border-brand-500"
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-xs font-black text-white/25 tabular-nums">Serie {setIdx + 1}</span>
+          {target !== undefined && (
+            <span className="text-[11px] text-white/30 font-medium">Objetivo: {target} reps</span>
           )}
-        />
+        </div>
 
-        <span className="text-xs text-white/25 flex-shrink-0">kg</span>
+        <div className="flex items-center gap-3">
+          {/* Weight input */}
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="0"
+            placeholder={deloadSuggested ? `~${deloadSuggested}` : "—"}
+            value={s.weight}
+            onChange={e => updateSetWeight(exId, setIdx, e.target.value)}
+            className={cn(
+              "flex-1 min-w-0 bg-transparent border-b text-center font-black text-base outline-none py-0.5 transition-colors",
+              s.checked
+                ? "border-green-500/40 text-green-400"
+                : "border-white/10 text-white focus:border-brand-500"
+            )}
+          />
+          <span className="text-xs text-white/25 flex-shrink-0">kg</span>
 
-        {/* Check button */}
-        <button
-          type="button"
-          onClick={() => toggleSetCheck(exId, setIdx)}
-          className={cn(
-            "h-9 w-9 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-95",
-            s.checked
-              ? "bg-green-500 border-green-500"
-              : "border-white/20 hover:border-brand-400/60"
-          )}
-        >
-          {s.checked && (
-            <svg className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-            </svg>
-          )}
-        </button>
+          {/* Reps input, prefilled with the target */}
+          <input
+            type="number"
+            inputMode="numeric"
+            step="1"
+            min="4"
+            max="20"
+            value={s.reps}
+            onChange={e => updateSetReps(exId, setIdx, e.target.value)}
+            className={cn(
+              "flex-1 min-w-0 bg-transparent border-b text-center font-black text-base outline-none py-0.5 transition-colors",
+              s.checked
+                ? "border-green-500/40 text-green-400"
+                : "border-white/10 text-white focus:border-brand-500"
+            )}
+          />
+          <span className="text-xs text-white/25 flex-shrink-0">reps</span>
+
+          {/* Check button */}
+          <button
+            type="button"
+            onClick={() => toggleSetCheck(exId, setIdx)}
+            className={cn(
+              "h-9 w-9 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-95",
+              s.checked
+                ? "bg-green-500 border-green-500"
+                : "border-white/20 hover:border-brand-400/60"
+            )}
+          >
+            {s.checked && (
+              <svg className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
     );
   }

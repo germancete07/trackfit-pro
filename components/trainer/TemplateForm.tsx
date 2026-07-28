@@ -10,12 +10,13 @@ import { useToast } from "@/components/shared/ToastProvider";
 import { createTemplateAction, updateTemplateAction, type DayDraft } from "@/app/dashboard/templates/actions";
 import { ExerciseLibraryPicker, type PickedExercise } from "@/components/trainer/ExerciseLibraryPicker";
 import { cn } from "@/lib/utils";
+import { parseRepsText, formatTargetsToReps, isValidTargetRep } from "@/lib/repsParsing";
 import type { SessionTemplate, TemplateExercise } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface ExDraft {
-  name: string; sets: number; reps: string;
+  name: string; sets: number; reps: string; target_reps: number[];
   rest_seconds: number; youtube_url: string; technical_note: string;
   superset_group: string | null;
   library_exercise_id?: string | null;
@@ -65,13 +66,17 @@ function autoSortByBlock(exercises: ExWithId[]): ExWithId[] {
 }
 
 function emptyExFields(id: number): ExWithId {
-  return { _id: id, name: "", sets: 3, reps: "8-12", rest_seconds: 90, youtube_url: "", technical_note: "", superset_group: null, library_exercise_id: null };
+  return { _id: id, name: "", sets: 3, reps: "10-10-10", target_reps: [10, 10, 10], rest_seconds: 90, youtube_url: "", technical_note: "", superset_group: null, library_exercise_id: null };
 }
 
 function mapTemplateExercises(exs: TemplateExercise[], idCounter: { current: number }): ExWithId[] {
   return exs.sort((a, b) => a.sort_order - b.sort_order).map(ex => ({
     _id: idCounter.current++,
     name: ex.name, sets: ex.sets, reps: ex.reps,
+    // Old routines have no structured target_reps yet — derive it from the
+    // legacy text so the trainer sees the real state (mismatch included)
+    // as soon as they open the routine, instead of only at save time.
+    target_reps: ex.target_reps ?? parseRepsText(ex.reps),
     rest_seconds: ex.rest_seconds ?? 90,
     youtube_url: ex.youtube_url ?? "",
     technical_note: ex.technical_note ?? "",
@@ -101,6 +106,76 @@ function NoBlockHeader() {
       <div className="h-2 w-2 rounded-full flex-shrink-0 bg-gray-300" />
       <span className="text-xs font-semibold text-gray-400">Sin bloque</span>
       <div className="flex-1 h-px bg-gray-100" />
+    </div>
+  );
+}
+
+// ── RepsChips ─────────────────────────────────────────────────────────────────
+// One editable chip per set (always `sets` slots, never per parsed value —
+// that's what makes a count mismatch visible instead of silently dropped).
+
+interface RepsChipsProps {
+  sets: number;
+  targetReps: number[];
+  onChange: (newTargets: number[]) => void;
+}
+
+function RepsChips({ sets, targetReps, onChange }: RepsChipsProps) {
+  const [local, setLocal] = useState<string[]>(() =>
+    Array.from({ length: sets }, (_, i) => (targetReps[i] !== undefined ? String(targetReps[i]) : ""))
+  );
+  const prevExternal = useRef(targetReps);
+  const prevSets = useRef(sets);
+  if (prevExternal.current !== targetReps || prevSets.current !== sets) {
+    prevExternal.current = targetReps;
+    prevSets.current = sets;
+    setLocal(Array.from({ length: sets }, (_, i) => (targetReps[i] !== undefined ? String(targetReps[i]) : "")));
+  }
+
+  function commit(idx: number, raw: string) {
+    const n = parseInt(raw, 10);
+    const next = [...targetReps];
+    if (raw.trim() === "" || isNaN(n)) {
+      // Empty/unparseable chip — drop that slot rather than store garbage.
+      // This shrinks target_reps below `sets`, which surfaces as the same
+      // mismatch warning the trainer already needs to resolve.
+      if (idx < next.length) next.splice(idx, 1);
+    } else {
+      while (next.length <= idx) next.push(n);
+      next[idx] = n;
+    }
+    onChange(next);
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {Array.from({ length: sets }, (_, i) => {
+        const val = targetReps[i];
+        const invalid = val !== undefined && !isValidTargetRep(val);
+        return (
+          <div key={i} className="flex flex-col items-center gap-0.5">
+            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wide">S{i + 1}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={local[i] ?? ""}
+              placeholder="—"
+              onChange={e => {
+                const v = e.target.value;
+                setLocal(prev => prev.map((x, idx) => idx === i ? v : x));
+                if (v.trim() !== "" && !isNaN(parseInt(v, 10))) commit(i, v);
+              }}
+              onBlur={e => commit(i, e.target.value)}
+              className={cn(
+                "h-9 w-11 rounded-lg border text-center text-sm font-bold outline-none transition-colors",
+                invalid
+                  ? "border-red-400 text-red-500 bg-red-50"
+                  : "border-gray-200 text-gray-800 focus:border-brand-400"
+              )}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -141,6 +216,7 @@ interface ExerciseRowProps {
   canMoveDown: boolean;
   onToggleExpand: (id: number) => void;
   onUpdateField: (id: number, field: keyof ExDraft, value: string | number | null) => void;
+  onUpdateReps: (id: number, reps: string, target_reps: number[]) => void;
   onUpdateBlock: (id: number, newGroup: string | null) => void;
   onRemove: (id: number) => void;
   onMoveUp: (id: number) => void;
@@ -155,7 +231,7 @@ interface ExerciseRowProps {
 const ExerciseRow = React.memo(function ExerciseRow({
   ex, index, totalCount, isExpanded, isDragging, isOver,
   groupColor, groupCount, label, canMoveUp, canMoveDown,
-  onToggleExpand, onUpdateField, onUpdateBlock, onRemove,
+  onToggleExpand, onUpdateField, onUpdateReps, onUpdateBlock, onRemove,
   onMoveUp, onMoveDown, onDragStart, onDragEnter, onDragOver, onDrop, onDragEnd,
 }: ExerciseRowProps) {
   const [localYt, setLocalYt] = useState(ex.youtube_url);
@@ -256,12 +332,32 @@ const ExerciseRow = React.memo(function ExerciseRow({
               value={localSets}
               onChange={e => setLocalSets(e.target.value)}
               onBlur={() => { const v = parseInt(localSets); onUpdateField(id, "sets", isNaN(v) ? 1 : Math.max(1, v)); setLocalSets(String(isNaN(v) ? 1 : Math.max(1, v))); }} />
-            <Input label="Reps" placeholder="8-12" value={ex.reps}
-              onChange={e => onUpdateField(id, "reps", e.target.value)} />
+            <Input label="Reps" placeholder="15-12-10-8" value={ex.reps}
+              onChange={e => onUpdateReps(id, e.target.value, parseRepsText(e.target.value))} />
             <Input label="Descanso (s)" type="number" inputMode="numeric" min="0"
               value={localRest}
               onChange={e => setLocalRest(e.target.value)}
               onBlur={() => { const v = parseInt(localRest); onUpdateField(id, "rest_seconds", isNaN(v) ? 0 : Math.max(0, v)); setLocalRest(String(isNaN(v) ? 0 : Math.max(0, v))); }} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Reps objetivo por serie</p>
+            <RepsChips
+              sets={ex.sets}
+              targetReps={ex.target_reps}
+              onChange={next => onUpdateReps(id, formatTargetsToReps(next), next)}
+            />
+            {ex.target_reps.length !== ex.sets && (
+              <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
+                <span className="text-sm flex-shrink-0">⚠️</span>
+                <p className="text-xs font-medium text-amber-700">
+                  Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de reps tiene {ex.target_reps.length} valor{ex.target_reps.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
+                </p>
+              </div>
+            )}
+            {ex.target_reps.some(v => !isValidTargetRep(v)) && (
+              <p className="text-xs font-medium text-red-500">Las reps objetivo deben estar entre 6 y 20.</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
@@ -447,7 +543,8 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         name: d.name,
         exercises: (d.exercises ?? []).map((ex) => ({
           _id: nextIdRef.current++,
-          name: ex.name ?? "", sets: ex.sets ?? 3, reps: ex.reps ?? "8-12",
+          name: ex.name ?? "", sets: ex.sets ?? 3, reps: ex.reps ?? "10-10-10",
+          target_reps: ex.target_reps ?? parseRepsText(ex.reps ?? "10-10-10"),
           rest_seconds: ex.rest_seconds ?? 90, youtube_url: ex.youtube_url ?? "",
           technical_note: ex.technical_note ?? "", superset_group: ex.superset_group ?? null,
         })),
@@ -509,6 +606,13 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
     }));
   }, [activeDayKey]);
 
+  const onUpdateReps = useCallback((id: number, reps: string, target_reps: number[]) => {
+    setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
+      ...d,
+      exercises: d.exercises.map(ex => ex._id === id ? { ...ex, reps, target_reps } : ex),
+    }));
+  }, [activeDayKey]);
+
   const onUpdateBlock = useCallback((id: number, newGroup: string | null) => {
     setJoinPrompt(null);
     setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
@@ -521,7 +625,16 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
     const newId = nextIdRef.current++;
     setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
       ...d,
-      exercises: [...d.exercises, { ...emptyExFields(newId), ...(presetEx ?? {}), _id: newId, superset_group: null }],
+      exercises: [...d.exercises, (() => {
+        const merged = { ...emptyExFields(newId), ...(presetEx ?? {}), _id: newId, superset_group: null };
+        // A preset (e.g. picked from the library) may supply its own `reps`
+        // text without a matching `target_reps` — derive it so the chips
+        // never silently disagree with the text shown next to them.
+        if (presetEx?.reps !== undefined && presetEx.target_reps === undefined) {
+          merged.target_reps = parseRepsText(presetEx.reps);
+        }
+        return merged;
+      })()],
     }));
     setExpandedId(newId);
   }, [activeDayKey]);
@@ -615,6 +728,16 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
       if (day.exercises.length === 0) { setError(`${day.name} no tiene ejercicios`); return; }
       if (day.exercises.some(ex => !ex.name.trim())) {
         setError(`Todos los ejercicios de "${day.name}" necesitan nombre`);
+        return;
+      }
+      const mismatched = day.exercises.find(ex => ex.target_reps.length !== ex.sets);
+      if (mismatched) {
+        setError(`"${mismatched.name || "Ejercicio"}" en "${day.name}": ${mismatched.sets} series pero ${mismatched.target_reps.length} valores de reps. Ajustalo antes de guardar.`);
+        return;
+      }
+      const outOfRange = day.exercises.find(ex => ex.target_reps.some(v => !isValidTargetRep(v)));
+      if (outOfRange) {
+        setError(`"${outOfRange.name || "Ejercicio"}" en "${day.name}": las reps objetivo deben estar entre 6 y 20.`);
         return;
       }
     }
@@ -800,7 +923,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
                 isDragging={isDragging} isOver={isOver}
                 groupColor={groupColor} groupCount={cnt} label={lbl}
                 canMoveUp={i > 0} canMoveDown={i < exercises.length - 1}
-                onToggleExpand={toggleExpand} onUpdateField={onUpdateField}
+                onToggleExpand={toggleExpand} onUpdateField={onUpdateField} onUpdateReps={onUpdateReps}
                 onUpdateBlock={onUpdateBlock} onRemove={removeExercise}
                 onMoveUp={onMoveUp} onMoveDown={onMoveDown}
                 onDragStart={onDragStart} onDragEnter={onDragEnter}

@@ -88,6 +88,7 @@ export function buildSessionRows(
 export type DbExercise = {
   routine_day_id?: string | null;
   name: string; sets: number; reps: string;
+  target_reps?: number[] | null;
   rest_seconds: number | null; youtube_url: string | null;
   technical_note: string | null; sort_order: number;
   superset_group: string | null;
@@ -118,6 +119,7 @@ export function buildExerciseRows(
       name: ex.name,
       sets: ex.sets,
       reps: ex.reps,
+      target_reps: ex.target_reps ?? null,
       rest_seconds: ex.rest_seconds,
       youtube_url: ex.youtube_url,
       technical_note: ex.technical_note,

@@ -69,6 +69,7 @@ export interface TemplateExercise {
   name: string;
   sets: number;
   reps: string;
+  target_reps: number[] | null;
   rest_seconds: number | null;
   youtube_url: string | null;
   technical_note: string | null;
@@ -137,6 +138,7 @@ export interface Exercise {
   name: string;
   sets: number;
   reps: string;
+  target_reps: number[] | null;
   rest_seconds: number | null;
   youtube_url: string | null;
   technical_note: string | null;
@@ -156,6 +158,8 @@ export interface ExerciseLog {
   session_id: string;
   weight_kg: number | null;
   completed_sets: number | null;
+  target_reps: number[] | null;
+  actual_reps: number[] | null;
   rpe: number | null;
   comment: string | null;
   logged_at: string;

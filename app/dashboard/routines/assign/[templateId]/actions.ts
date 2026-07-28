@@ -53,7 +53,7 @@ export async function createAssignmentAction(data: {
   // Fetch exercises for each routine day (separate query, avoids schema-cache FK issues)
   type RawExercise = {
     routine_day_id: string | null;
-    name: string; sets: number; reps: string; rest_seconds: number | null;
+    name: string; sets: number; reps: string; target_reps: number[] | null; rest_seconds: number | null;
     youtube_url: string | null; technical_note: string | null;
     sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -65,7 +65,7 @@ export async function createAssignmentAction(data: {
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawExercise[] };
@@ -153,12 +153,16 @@ export async function createAssignmentAction(data: {
     user.id, data.studentId, template.name, assignment.id, slots, daysInfo
   );
 
-  // Insert sessions and fetch back with routine_day_number to avoid relying on insert order
+  // Insert sessions and fetch back with routine_day_number to avoid relying on insert order.
+  // upsert + ignoreDuplicates guards against sessions_student_date_active_uniq
+  // (student_id, scheduled_date): if the student already has a non-cancelled
+  // session on one of the computed dates (e.g. a manual one-off session), a
+  // plain insert() fails the ENTIRE batch instead of just that date.
   const { data: insertedSessions, error: sErr } = await supabase
     .from("sessions")
-    .insert(sessionRows)
+    .upsert(sessionRows, { ignoreDuplicates: true })
     .select("id, routine_day_number");
-  if (sErr || !insertedSessions) return { error: "Error al generar las sesiones" };
+  if (sErr || !insertedSessions) return { error: `Error al generar las sesiones: ${sErr?.message ?? "desconocido"}` };
 
   // Map exercises using actual routine_day_number from DB (not assumed insert order)
   const sessionsWithDay = (insertedSessions as { id: string; routine_day_number: number | null }[]).map(s => ({
@@ -243,7 +247,7 @@ export async function regenerateSessionsAction(
   const dayIds = resolvedDays.map((d: { id: string }) => d.id);
 
   type RawEx = {
-    routine_day_id: string | null; name: string; sets: number; reps: string;
+    routine_day_id: string | null; name: string; sets: number; reps: string; target_reps: number[] | null;
     rest_seconds: number | null; youtube_url: string | null;
     technical_note: string | null; sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -251,7 +255,7 @@ export async function regenerateSessionsAction(
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawEx[] };
@@ -386,7 +390,7 @@ export async function updateAssignmentTrainingDaysAction(
   const dayIds = resolvedDays.map((d: { id: string }) => d.id);
 
   type RawEx = {
-    routine_day_id: string | null; name: string; sets: number; reps: string;
+    routine_day_id: string | null; name: string; sets: number; reps: string; target_reps: number[] | null;
     rest_seconds: number | null; youtube_url: string | null;
     technical_note: string | null; sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -394,7 +398,7 @@ export async function updateAssignmentTrainingDaysAction(
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawEx[] };
@@ -432,9 +436,11 @@ export async function updateAssignmentTrainingDaysAction(
 
   const sessionRows = buildSessionRows(user.id, studentId, templateName, assignmentId, futureSlots, daysInfo);
 
+  // upsert + ignoreDuplicates: same guard as createAssignmentAction against
+  // sessions_student_date_active_uniq (student_id, scheduled_date).
   const { data: inserted, error: sErr } = await supabase
     .from("sessions")
-    .insert(sessionRows)
+    .upsert(sessionRows, { ignoreDuplicates: true })
     .select("id, routine_day_number");
   if (sErr || !inserted) return { error: `Error al generar sesiones: ${sErr?.message ?? "desconocido"}` };
 

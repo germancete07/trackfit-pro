@@ -21,6 +21,9 @@ Referencia de arquitectura y convenciones. Mantener corto: esto se carga en cada
 - `exercise_logs` — **una fila por serie cargada** (no por sesión ni por ejercicio). Ojo con triggers en esta tabla: se disparan una vez por serie.
 - `session_templates` / `routine_assignments` — rutinas y su asignación a alumnos, con días y ejercicios
 - `notifications` — insertadas por triggers SQL (ver abajo), consumidas por `NotificationBell.tsx` / `NotificationsView.tsx`
+- `template_exercises.target_reps` / `exercises.target_reps` (integer[], nullable) — objetivo de reps por serie, estructurado. `NULL` en rutinas creadas antes de migration_v35 (sin backfill); la UI hace fallback parseando el `reps` de texto libre con `lib/repsParsing.ts`. Rango válido 6–20 al definirlo en el armador.
+- `exercise_logs.target_reps` (snapshot del objetivo al momento de loggear) / `exercise_logs.actual_reps` (integer[], reps reales por serie cargadas por el alumno, rango válido 4–20 — más laxo que el objetivo porque el alumno puede fallar una serie por debajo o hacer resistencia por encima)
+- `exercise_logs_student_all` (policy RLS) valida `exercise_id`/`session_id` contra una sesión real del alumno, no solo `student_id` (fix en migration_v36 — había un gap preexistente que permitía loguear contra el ejercicio de otro alumno)
 - `video_corrections`, `messages`, `push_subscriptions` — corrección de video, chat, push
 
 ## Convenciones de código

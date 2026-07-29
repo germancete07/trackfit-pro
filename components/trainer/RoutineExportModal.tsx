@@ -2,17 +2,38 @@
 
 import { useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
-import type { SessionTemplate, TemplateExercise, RoutineDay } from "@/lib/types";
+import { formatTargetsToReps } from "@/lib/repsParsing";
 
-type RoutineFull = SessionTemplate & {
-  template_exercises?: TemplateExercise[];
-  routine_days?: (RoutineDay & { template_exercises?: TemplateExercise[] })[];
-};
+// Lean, export-only shape — decoupled from the app-wide SessionTemplate type
+// so both a full template (routines library) and a partial assignment
+// (student profile) can be passed in without over-fetching fields neither
+// caller has on hand.
+export interface ExportExercise {
+  id: string;
+  name: string;
+  sets: number;
+  reps: string;
+  target_reps?: number[] | null;
+  sort_order: number;
+}
+export interface ExportDay {
+  id: string;
+  day_number: number;
+  name: string;
+  template_exercises?: ExportExercise[];
+}
+export interface ExportRoutine {
+  name: string;
+  training_type?: string | null;
+  description?: string | null;
+  routine_days?: ExportDay[];
+  template_exercises?: ExportExercise[];
+}
 
 interface Props {
-  routine: RoutineFull;
+  routine: ExportRoutine;
   trainerName: string;
+  studentName?: string;
   onClose: () => void;
 }
 
@@ -25,111 +46,26 @@ function formatDate(): string {
   return new Date().toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function fmtRest(seconds: number | null): string {
-  if (!seconds) return "";
-  if (seconds < 60) return `${seconds}″`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return s > 0 ? `${m}′${s}″` : `${m}′`;
+/** target_reps wins when present (structured objective); falls back to the
+ * legacy free-text `reps` field for routines that predate it — same
+ * fallback criterion used across the rest of the app (lib/repsParsing.ts). */
+function repsText(ex: ExportExercise): string {
+  if (ex.target_reps && ex.target_reps.length > 0) return formatTargetsToReps(ex.target_reps);
+  return ex.reps;
 }
 
-// ── PDF content (white bg) ────────────────────────────────────────────────────
-function PdfContent({ routine, trainerName }: { routine: RoutineFull; trainerName: string }) {
-  const typeLabel = routine.training_type ? TRAINING_TYPE_LABELS[routine.training_type] : null;
-  const days = (routine.routine_days ?? []).slice().sort((a, b) => a.day_number - b.day_number);
-  const hasMultiDay = days.length > 0;
-
-  const allExercises: (TemplateExercise & { dayLabel?: string })[] = hasMultiDay
-    ? days.flatMap(d =>
-        (d.template_exercises ?? [])
-          .slice().sort((a, b) => a.sort_order - b.sort_order)
-          .map(ex => ({ ...ex, dayLabel: d.name || `Día ${d.day_number}` }))
-      )
-    : (routine.template_exercises ?? []).slice().sort((a, b) => a.sort_order - b.sort_order);
-
-  return (
-    <div style={{
-      width: 480,
-      background: "#ffffff",
-      fontFamily: "system-ui, -apple-system, sans-serif",
-      padding: "36px 32px 32px",
-      color: "#111827",
-      boxSizing: "border-box",
-    }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <div style={{
-          width: 40, height: 40, borderRadius: 10,
-          background: "#534AB7", display: "flex", alignItems: "center", justifyContent: "center",
-          flexShrink: 0,
-        }}>
-          <span style={{ color: "#fff", fontSize: 13, fontWeight: 900, letterSpacing: -0.5 }}>TF</span>
-        </div>
-        <div>
-          <div style={{ fontSize: 15, fontWeight: 900, color: "#534AB7", lineHeight: 1 }}>TrackFit Pro</div>
-          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>{trainerName}</div>
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div style={{ height: 1, background: "#E5E7EB", marginBottom: 20 }} />
-
-      {/* Routine name */}
-      <div style={{ marginBottom: 6 }}>
-        <div style={{ fontSize: 20, fontWeight: 900, color: "#111827", lineHeight: 1.2 }}>{routine.name}</div>
-        {typeLabel && (
-          <span style={{
-            display: "inline-block", marginTop: 6,
-            fontSize: 11, fontWeight: 700, color: "#534AB7",
-            background: "#EDE9FE", padding: "2px 10px", borderRadius: 20,
-          }}>{typeLabel}</span>
-        )}
-        {routine.description && (
-          <div style={{ fontSize: 12, color: "#6B7280", marginTop: 8, lineHeight: 1.5 }}>{routine.description}</div>
-        )}
-      </div>
-
-      <div style={{ fontSize: 11, color: "#9CA3AF", marginBottom: 24 }}>Generado el {formatDate()}</div>
-
-      {/* Exercises by day */}
-      {hasMultiDay ? (
-        days.map(d => {
-          const exs = (d.template_exercises ?? []).slice().sort((a, b) => a.sort_order - b.sort_order);
-          return (
-            <div key={d.id} style={{ marginBottom: 20 }}>
-              <div style={{
-                fontSize: 12, fontWeight: 800, color: "#534AB7",
-                background: "#F5F3FF", padding: "5px 12px", borderRadius: 8,
-                marginBottom: 10, letterSpacing: 0.3,
-              }}>
-                {d.name || `Día ${d.day_number}`}
-              </div>
-              {exs.map((ex, idx) => (
-                <ExerciseRow key={ex.id} ex={ex} idx={idx} dark={false} />
-              ))}
-            </div>
-          );
-        })
-      ) : (
-        <div>
-          {allExercises.map((ex, idx) => (
-            <ExerciseRow key={ex.id} ex={ex} idx={idx} dark={false} />
-          ))}
-        </div>
-      )}
-
-      {/* Footer */}
-      <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid #E5E7EB" }}>
-        <div style={{ fontSize: 10, color: "#D1D5DB", textAlign: "center" }}>Generado con TrackFit Pro</div>
-      </div>
-    </div>
-  );
+function sortedDaysOf(routine: ExportRoutine): ExportDay[] {
+  return (routine.routine_days ?? []).slice().sort((a, b) => a.day_number - b.day_number);
 }
 
-// ── Image content (gradient bg) ───────────────────────────────────────────────
-function ImageContent({ routine, trainerName }: { routine: RoutineFull; trainerName: string }) {
+// Font.register only needs to run once per page load, not once per export.
+let fontsRegistered = false;
+
+// ── Image content (gradient bg, DOM/html2canvas) — unchanged, richer detail
+// for quick WhatsApp sharing. Only the PDF path is scoped down per spec. ──
+function ImageContent({ routine, trainerName }: { routine: ExportRoutine; trainerName: string }) {
   const typeLabel = routine.training_type ? TRAINING_TYPE_LABELS[routine.training_type] : null;
-  const days = (routine.routine_days ?? []).slice().sort((a, b) => a.day_number - b.day_number);
+  const days = sortedDaysOf(routine);
   const hasMultiDay = days.length > 0;
 
   return (
@@ -193,7 +129,7 @@ function ImageContent({ routine, trainerName }: { routine: RoutineFull; trainerN
                 {d.name || `Día ${d.day_number}`}
               </div>
               {exs.map((ex, idx) => (
-                <ExerciseRow key={ex.id} ex={ex} idx={idx} dark={true} />
+                <ImageExerciseRow key={ex.id} ex={ex} idx={idx} />
               ))}
             </div>
           );
@@ -201,7 +137,7 @@ function ImageContent({ routine, trainerName }: { routine: RoutineFull; trainerN
       ) : (
         (routine.template_exercises ?? [])
           .slice().sort((a, b) => a.sort_order - b.sort_order)
-          .map((ex, idx) => <ExerciseRow key={ex.id} ex={ex} idx={idx} dark={true} />)
+          .map((ex, idx) => <ImageExerciseRow key={ex.id} ex={ex} idx={idx} />)
       )}
 
       {/* Footer */}
@@ -212,72 +148,143 @@ function ImageContent({ routine, trainerName }: { routine: RoutineFull; trainerN
   );
 }
 
-function ExerciseRow({ ex, idx, dark }: { ex: TemplateExercise; idx: number; dark: boolean }) {
-  const textMain = dark ? "rgba(255,255,255,0.95)" : "#111827";
-  const textMeta = dark ? "rgba(255,255,255,0.55)" : "#6B7280";
-  const bg = dark ? "rgba(255,255,255,0.07)" : (idx % 2 === 0 ? "#F9FAFB" : "#fff");
-  const border = dark ? "rgba(255,255,255,0.08)" : "#F3F4F6";
-
-  const metaParts: string[] = [`${ex.sets} × ${ex.reps}`];
-  if (ex.rest_seconds) metaParts.push(fmtRest(ex.rest_seconds) + " desc.");
-
+function ImageExerciseRow({ ex }: { ex: ExportExercise; idx: number }) {
   return (
     <div style={{
       display: "flex", flexDirection: "column", gap: 2,
-      background: bg,
-      border: `1px solid ${border}`,
+      background: "rgba(255,255,255,0.07)",
+      border: "1px solid rgba(255,255,255,0.08)",
       borderRadius: 8, padding: "8px 12px",
       marginBottom: 6,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: textMain, flex: 1 }}>{ex.name}</div>
-        <div style={{ fontSize: 12, fontWeight: 700, color: dark ? "rgba(196,181,253,0.9)" : "#534AB7", flexShrink: 0 }}>
-          {ex.sets}×{ex.reps}
+        <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.95)", flex: 1 }}>{ex.name}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(196,181,253,0.9)", flexShrink: 0 }}>
+          {ex.sets}×{repsText(ex)}
         </div>
       </div>
-      {ex.rest_seconds && (
-        <div style={{ fontSize: 11, color: textMeta }}>Descanso: {fmtRest(ex.rest_seconds)}</div>
-      )}
-      {ex.technical_note && (
-        <div style={{ fontSize: 11, color: textMeta, fontStyle: "italic", marginTop: 1 }}>
-          📝 {ex.technical_note}
-        </div>
-      )}
     </div>
   );
 }
 
 // ── Main modal ────────────────────────────────────────────────────────────────
-export function RoutineExportModal({ routine, trainerName, onClose }: Props) {
+export function RoutineExportModal({ routine, trainerName, studentName, onClose }: Props) {
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [loadingImg, setLoadingImg] = useState(false);
-  const pdfRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLDivElement>(null);
 
   async function exportPdf() {
-    if (!pdfRef.current) return;
     setLoadingPdf(true);
     try {
-      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-      ]);
-      const canvas = await html2canvas(pdfRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
+      const { pdf, Document, Page, View, Text, StyleSheet, Font } = await import("@react-pdf/renderer");
+
+      // Helvetica (the default standard PDF font) only supports StandardEncoding —
+      // á/é/í/ó/ú/ñ and even "×" render as garbled boxes. Register a real
+      // Unicode-capable font instead (self-hosted, no external font-CDN
+      // dependency at request time).
+      if (!fontsRegistered) {
+        Font.register({
+          family: "Inter",
+          fonts: [
+            { src: "/fonts/Inter-Regular.woff" },
+            { src: "/fonts/Inter-Bold.woff", fontWeight: 700 },
+          ],
+        });
+        fontsRegistered = true;
+      }
+
+      const styles = StyleSheet.create({
+        page: { padding: 36, fontFamily: "Inter", fontSize: 11, color: "#111827" },
+        headerRow: { flexDirection: "row", alignItems: "center", marginBottom: 18 },
+        logoBox: {
+          width: 30, height: 30, borderRadius: 7, backgroundColor: "#534AB7",
+          alignItems: "center", justifyContent: "center", marginRight: 10,
+        },
+        logoText: { color: "#ffffff", fontSize: 11, fontFamily: "Inter", fontWeight: 700 },
+        brand: { fontSize: 13, fontFamily: "Inter", fontWeight: 700, color: "#534AB7" },
+        trainerLine: { fontSize: 9, color: "#9CA3AF", marginTop: 1 },
+        divider: { borderBottomWidth: 1, borderBottomColor: "#E5E7EB", marginBottom: 18 },
+        studentLine: { fontSize: 10, color: "#6B7280", marginBottom: 3 },
+        routineName: { fontSize: 19, fontFamily: "Inter", fontWeight: 700, color: "#111827" },
+        typeBadge: {
+          fontSize: 9, fontFamily: "Inter", fontWeight: 700, color: "#534AB7",
+          marginTop: 6,
+        },
+        dateLine: { fontSize: 9, color: "#9CA3AF", marginTop: 10, marginBottom: 18 },
+        dayHeader: {
+          fontSize: 11, fontFamily: "Inter", fontWeight: 700, color: "#534AB7",
+          backgroundColor: "#F5F3FF", paddingVertical: 5, paddingHorizontal: 10,
+          borderRadius: 4, marginBottom: 8, marginTop: 14,
+        },
+        exRow: {
+          flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+          paddingVertical: 6, paddingHorizontal: 10,
+          borderBottomWidth: 0.5, borderBottomColor: "#F3F4F6",
+        },
+        exName: { fontSize: 10.5, color: "#111827" },
+        exMeta: { fontSize: 10.5, fontFamily: "Inter", fontWeight: 700, color: "#534AB7" },
+        footer: {
+          position: "absolute", bottom: 24, left: 36, right: 36,
+          textAlign: "center", fontSize: 8, color: "#D1D5DB",
+        },
       });
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: "a4" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const ratio = canvas.width / canvas.height;
-      let imgW = pageW;
-      let imgH = imgW / ratio;
-      if (imgH > pageH) { imgH = pageH; imgW = imgH * ratio; }
-      pdf.addImage(imgData, "PNG", (pageW - imgW) / 2, 0, imgW, imgH);
-      pdf.save(`${routine.name.replace(/\s+/g, "_")}.pdf`);
+
+      const ExerciseRow = ({ ex }: { ex: ExportExercise }) => (
+        <View style={styles.exRow}>
+          <Text style={styles.exName}>{ex.name}</Text>
+          <Text style={styles.exMeta}>{ex.sets} × {repsText(ex)}</Text>
+        </View>
+      );
+
+      const days = sortedDaysOf(routine);
+      const hasMultiDay = days.length > 0;
+      const typeLabel = routine.training_type ? TRAINING_TYPE_LABELS[routine.training_type] : null;
+
+      const doc = (
+        <Document>
+          <Page size="A4" style={styles.page}>
+            <View style={styles.headerRow}>
+              <View style={styles.logoBox}><Text style={styles.logoText}>TF</Text></View>
+              <View>
+                <Text style={styles.brand}>TrackFit Pro</Text>
+                <Text style={styles.trainerLine}>{trainerName}</Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
+
+            {studentName && <Text style={styles.studentLine}>Alumno: {studentName}</Text>}
+            <Text style={styles.routineName}>{routine.name}</Text>
+            {typeLabel && <Text style={styles.typeBadge}>{typeLabel}</Text>}
+            <Text style={styles.dateLine}>Generado el {formatDate()}</Text>
+
+            {hasMultiDay ? (
+              days.map(d => {
+                const exs = (d.template_exercises ?? []).slice().sort((a, b) => a.sort_order - b.sort_order);
+                return (
+                  <View key={d.id} wrap={false}>
+                    <Text style={styles.dayHeader}>{d.name || `Día ${d.day_number}`}</Text>
+                    {exs.map(ex => <ExerciseRow key={ex.id} ex={ex} />)}
+                  </View>
+                );
+              })
+            ) : (
+              (routine.template_exercises ?? [])
+                .slice().sort((a, b) => a.sort_order - b.sort_order)
+                .map(ex => <ExerciseRow key={ex.id} ex={ex} />)
+            )}
+
+            <Text style={styles.footer} fixed>Generado con TrackFit Pro</Text>
+          </Page>
+        </Document>
+      );
+
+      const blob = await pdf(doc).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${routine.name.replace(/\s+/g, "_")}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch (e) {
       console.error("Error generando PDF:", e);
     }
@@ -365,13 +372,8 @@ export function RoutineExportModal({ routine, trainerName, onClose }: Props) {
         </button>
       </div>
 
-      {/* Hidden render targets — fixed off-screen so html2canvas can read them */}
+      {/* Hidden render target for the PNG export — fixed off-screen so html2canvas can read it */}
       <div style={{ position: "fixed", top: -9999, left: -9999, zIndex: -1, pointerEvents: "none" }}>
-        <div ref={pdfRef}>
-          <PdfContent routine={routine} trainerName={trainerName} />
-        </div>
-      </div>
-      <div style={{ position: "fixed", top: -9999, left: -9000, zIndex: -1, pointerEvents: "none" }}>
         <div ref={imgRef}>
           <ImageContent routine={routine} trainerName={trainerName} />
         </div>

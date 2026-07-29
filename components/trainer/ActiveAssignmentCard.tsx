@@ -7,13 +7,17 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/shared/ToastProvider";
 import { cancelAssignmentAction, regenerateSessionsAction, updateAssignmentTrainingDaysAction, cleanDuplicateSessionsAction } from "@/app/dashboard/routines/assign/[templateId]/actions";
 import { cn } from "@/lib/utils";
+import { RoutineExportModal } from "@/components/trainer/RoutineExportModal";
 
 interface RoutineDayInfo {
   id: string;
   day_number: number;
   name: string;
   sort_order: number;
-  template_exercises?: { id: string; name: string; sort_order: number; superset_group: string | null }[];
+  template_exercises?: {
+    id: string; name: string; sort_order: number; superset_group: string | null;
+    sets?: number; reps?: string; target_reps?: number[] | null;
+  }[];
 }
 
 interface Assignment {
@@ -30,6 +34,8 @@ interface Props {
   assignment: Assignment | null;
   progress: { total: number; completed: number } | null;
   studentId: string;
+  studentName?: string;
+  trainerName?: string;
   templateId?: string;
   routineDays?: RoutineDayInfo[];
 }
@@ -65,7 +71,7 @@ const ALL_DAYS: { value: number; label: string }[] = [
   { value: 4, label: "Jue" }, { value: 5, label: "Vie" }, { value: 6, label: "Sáb" }, { value: 0, label: "Dom" },
 ];
 
-export function ActiveAssignmentCard({ assignment, progress, studentId, templateId, routineDays }: Props) {
+export function ActiveAssignmentCard({ assignment, progress, studentId, studentName, trainerName, templateId, routineDays }: Props) {
   const { showToast } = useToast();
   const [cancelling, setCancelling] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -73,6 +79,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, template
   const [showEditDays, setShowEditDays] = useState(false);
   const [editDays, setEditDays] = useState<number[]>([]);
   const [savingDays, setSavingDays] = useState(false);
+  const [showExport, setShowExport] = useState(false);
 
   if (!assignment) {
     return (
@@ -186,6 +193,11 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, template
           <Link href={`/dashboard/routines?assignTo=${studentId}`}>
             <Button size="sm" variant="secondary" className="w-full">Cambiar</Button>
           </Link>
+          {sortedRoutineDays.length > 0 && (
+            <Button size="sm" variant="secondary" className="w-full" onClick={() => setShowExport(true)}>
+              Exportar PDF
+            </Button>
+          )}
         </div>
       </div>
 
@@ -356,6 +368,31 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, template
           Cancelar asignación
         </Button>
       </div>
+
+      {showExport && (
+        <RoutineExportModal
+          routine={{
+            name: routineName,
+            training_type: trainingType,
+            routine_days: sortedRoutineDays.map(d => ({
+              id: d.id,
+              day_number: d.day_number,
+              name: d.name,
+              template_exercises: (d.template_exercises ?? []).map(ex => ({
+                id: ex.id,
+                name: ex.name,
+                sets: ex.sets ?? 0,
+                reps: ex.reps ?? "",
+                target_reps: ex.target_reps ?? null,
+                sort_order: ex.sort_order,
+              })),
+            })),
+          }}
+          trainerName={trainerName ?? ""}
+          studentName={studentName}
+          onClose={() => setShowExport(false)}
+        />
+      )}
     </Card>
   );
 }

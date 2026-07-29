@@ -74,6 +74,9 @@ export default async function StudentDetailPage({
   if (!student) notFound();
 
   const s = student as Profile;
+
+  const { data: trainerProfile } = await supabase
+    .from("profiles").select("full_name").eq("id", user.id).single();
   const activeTab: Tab =
     (VALID_TABS as readonly string[]).includes(searchParams.tab ?? "")
       ? (searchParams.tab as Tab)
@@ -108,7 +111,7 @@ export default async function StudentDetailPage({
         const dayIds = rdRows.map((d: { id: string }) => d.id);
         const { data: exRows } = await supabase
           .from("template_exercises")
-          .select("id, name, sort_order, superset_group, routine_day_id")
+          .select("id, name, sort_order, superset_group, routine_day_id, sets, reps, target_reps")
           .in("routine_day_id", dayIds);
 
         const exByDay: Record<string, typeof exRows> = {};
@@ -538,6 +541,8 @@ export default async function StudentDetailPage({
               assignment={activeAssignment}
               progress={assignmentProgress}
               studentId={params.id}
+              studentName={s.full_name ?? ""}
+              trainerName={trainerProfile?.full_name ?? ""}
               templateId={activeAssignment?.template_id}
               routineDays={(activeAssignment as any)?.routineDays}
             />

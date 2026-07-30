@@ -1,6 +1,25 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { PLANS } from "@/lib/plans";
+
+const priceFormatter = new Intl.NumberFormat("es-AR");
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
+
+export const metadata: Metadata = {
+  title: "TrackFit Pro — Entrená a tus alumnos, todo en un solo lugar",
+  description:
+    "Gestioná alumnos, asigná rutinas, revisá videos y seguí el progreso — gratis durante la beta. Sin tarjeta de crédito.",
+  openGraph: {
+    title: "TrackFit Pro — Entrená a tus alumnos, todo en un solo lugar",
+    description:
+      "Gestioná alumnos, asigná rutinas, revisá videos y seguí el progreso — gratis durante la beta. Sin tarjeta de crédito.",
+    type: "website",
+    ...(APP_URL ? { url: APP_URL } : {}),
+  },
+};
 
 export default async function LandingPage() {
   const supabase = await createClient();
@@ -51,7 +70,7 @@ export default async function LandingPage() {
           className="text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full"
           style={{ background: "rgba(83,74,183,0.12)", color: "#534AB7", letterSpacing: "0.1em" }}
         >
-          🎯 14 días gratis · Sin tarjeta de crédito
+          🚀 Beta gratuita · Sin tarjeta de crédito
         </span>
         <h1
           className="text-4xl sm:text-5xl font-black text-gray-900 leading-tight max-w-2xl"
@@ -69,13 +88,13 @@ export default async function LandingPage() {
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold text-white shadow-lg transition-all hover:shadow-xl hover:-translate-y-0.5"
             style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}
           >
-            Crear cuenta gratis
+            Unirme a la beta gratuita
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
           </Link>
         </div>
-        <p className="text-xs text-gray-400">14 días de prueba gratis. Luego desde $ 12.000 ARS/mes.</p>
+        <p className="text-xs text-gray-400">Acceso completo, gratis durante la beta. Sin tarjeta, sin compromiso.</p>
       </section>
 
       {/* ── App mockup ── */}
@@ -204,9 +223,113 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* ── Cómo funciona ── */}
+      <section className="px-6 pb-20">
+        <div className="max-w-4xl mx-auto">
+          <h2
+            className="text-2xl font-black text-gray-900 text-center mb-10"
+            style={{ letterSpacing: "-0.5px" }}
+          >
+            Cómo funciona
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-8 sm:gap-0">
+            {/* Entrenador — bloque primario */}
+            <div className="sm:col-span-3 sm:pr-8">
+              <h3 className="font-bold text-gray-900 mb-6">Para vos, entrenador</h3>
+              <ol className="flex flex-col">
+                {[
+                  {
+                    title: "Armá tu rutina",
+                    desc: "Elegí ejercicios de una biblioteca con más de 200 ejercicios y video demostrativo, definí series por repeticiones o por tiempo, y armá el plan semanal completo de cada alumno.",
+                  },
+                  {
+                    title: "Asignala con un click",
+                    desc: "Se agenda sola en el calendario del alumno, sin ida y vuelta por chat.",
+                  },
+                  {
+                    title: "Controlá la carga real",
+                    desc: "Cada serie que tu alumno completa (peso, reps o tiempo) queda registrada automáticamente en su historial de carga — nada se pierde en un cuaderno o en el celular del alumno.",
+                  },
+                  {
+                    title: "Seguí la evolución",
+                    desc: "Mirá el progreso, los videos y los mensajes de todos tus alumnos, y cómo fue evolucionando cada uno, desde un solo panel.",
+                  },
+                ].map((step, i, arr) => (
+                  <li key={step.title} className="flex gap-4">
+                    <div className="flex flex-col items-center">
+                      <span
+                        className="h-10 w-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+                        style={{ background: "#534AB7" }}
+                      >
+                        {i + 1}
+                      </span>
+                      {i < arr.length - 1 && (
+                        <span className="w-px flex-1 my-1" style={{ background: "rgba(83,74,183,0.25)" }} />
+                      )}
+                    </div>
+                    <div className={i < arr.length - 1 ? "pb-6" : ""}>
+                      <p className="font-bold text-gray-900">{step.title}</p>
+                      <p className="text-sm text-gray-500 leading-relaxed mt-1">{step.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* Alumno — bloque secundario */}
+            <div
+              className="sm:col-span-2 sm:pl-8 sm:border-l"
+              style={{ borderColor: "rgba(0,0,0,0.08)" }}
+            >
+              <div
+                className="rounded-2xl p-5"
+                style={{ background: "rgba(83,74,183,0.04)" }}
+              >
+                <h3 className="font-bold text-gray-900 mb-4 text-sm">Para tus alumnos</h3>
+                <ol className="flex flex-col gap-4">
+                  {[
+                    {
+                      title: "Recibí tu rutina",
+                      desc: "Entrás y ya sabés qué entrenar hoy: series, reps (o segundos, si es isométrico), y con qué peso.",
+                    },
+                    {
+                      title: "Registrá cada serie",
+                      desc: "Cargás peso y reps al toque, sin anotarlo aparte.",
+                    },
+                    {
+                      title: "Recibí feedback de tu profe",
+                      desc: "Mandá el video que quieras que revise, y respondé por chat directo con él.",
+                    },
+                  ].map((step, i) => (
+                    <li key={step.title} className="flex gap-3">
+                      <span
+                        className="h-7 w-7 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0"
+                        style={{ background: "#534AB7" }}
+                      >
+                        {i + 1}
+                      </span>
+                      <div>
+                        <p className="font-bold text-sm text-gray-900">{step.title}</p>
+                        <p className="text-sm text-gray-500 leading-relaxed mt-0.5">{step.desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Pricing ── */}
       <section className="px-6 pb-20" id="precios">
         <div className="max-w-3xl mx-auto">
+          <span
+            className="block mx-auto mb-4 w-fit text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full"
+            style={{ background: "rgba(83,74,183,0.12)", color: "#534AB7", letterSpacing: "0.1em" }}
+          >
+            Actualmente en beta gratuita · Los planes pagos llegan más adelante
+          </span>
           <h2
             className="text-2xl font-black text-gray-900 text-center mb-2"
             style={{ letterSpacing: "-0.5px" }}
@@ -214,84 +337,82 @@ export default async function LandingPage() {
             Planes simples y transparentes
           </h2>
           <p className="text-center text-gray-500 text-sm mb-10">
-            14 días gratis en cualquier plan. Sin contratos anuales.
+            Estos son los planes que vendrán cuando termine la beta. Por ahora, acceso completo gratis.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              { key: "starter", name: "Starter", price: "12.000", students: 10, popular: false },
-              { key: "pro", name: "Pro", price: "20.000", students: 30, popular: true },
-              { key: "elite", name: "Elite", price: "35.000", students: 50, popular: false },
-            ].map((plan) => (
-              <div
-                key={plan.key}
-                className="rounded-2xl p-6 flex flex-col gap-4 relative"
-                style={{
-                  background: plan.popular
-                    ? "linear-gradient(135deg, #534AB7, #4239A3)"
-                    : "rgba(255,255,255,0.85)",
-                  border: plan.popular ? "none" : "0.5px solid rgba(0,0,0,0.07)",
-                  backdropFilter: "blur(8px)",
-                  boxShadow: plan.popular ? "0 20px 60px rgba(83,74,183,0.35)" : "none",
-                }}
-              >
-                {plan.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-bold px-3 py-1 rounded-full bg-white text-purple-700">
-                    Más popular
-                  </span>
-                )}
-                <div>
-                  <p className={`font-bold text-lg ${plan.popular ? "text-white" : "text-gray-900"}`}>
-                    {plan.name}
-                  </p>
-                  <div className="flex items-baseline gap-1 mt-1">
-                    <span className={`text-3xl font-black ${plan.popular ? "text-white" : "text-gray-900"}`}>
-                      ${plan.price}
-                    </span>
-                    <span className={`text-sm ${plan.popular ? "text-white/70" : "text-gray-400"}`}>
-                      ARS/mes
-                    </span>
-                  </div>
-                </div>
-                <ul className="flex flex-col gap-2 flex-1">
-                  {[
-                    `Hasta ${plan.students} alumnos`,
-                    "Rutinas ilimitadas",
-                    "Chat integrado",
-                    "Corrección de videos",
-                    "Historial de cargas",
-                    "Notificaciones push",
-                  ].map((feat) => (
-                    <li
-                      key={feat}
-                      className={`flex items-center gap-2 text-sm ${plan.popular ? "text-white/90" : "text-gray-600"}`}
-                    >
-                      <svg
-                        className="h-4 w-4 flex-shrink-0"
-                        style={{ color: plan.popular ? "rgba(255,255,255,0.7)" : "#534AB7" }}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.5}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                      {feat}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/register"
-                  className="mt-2 inline-flex items-center justify-center rounded-xl py-3 text-sm font-bold transition-all hover:opacity-90"
+            {Object.entries(PLANS).map(([key, plan]) => {
+              const popular = key === "pro";
+              return (
+                <div
+                  key={key}
+                  className="rounded-2xl p-6 flex flex-col gap-4 relative"
                   style={{
-                    background: plan.popular ? "rgba(255,255,255,0.2)" : "#534AB7",
-                    color: "#fff",
-                    border: plan.popular ? "1px solid rgba(255,255,255,0.3)" : "none",
+                    background: popular
+                      ? "linear-gradient(135deg, #534AB7, #4239A3)"
+                      : "rgba(255,255,255,0.85)",
+                    border: popular ? "none" : "0.5px solid rgba(0,0,0,0.07)",
+                    backdropFilter: "blur(8px)",
+                    boxShadow: popular ? "0 20px 60px rgba(83,74,183,0.35)" : "none",
                   }}
                 >
-                  Empezar prueba gratis
-                </Link>
-              </div>
-            ))}
+                  {popular && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-bold px-3 py-1 rounded-full bg-white text-purple-700">
+                      Más popular
+                    </span>
+                  )}
+                  <div>
+                    <p className={`font-bold text-lg ${popular ? "text-white" : "text-gray-900"}`}>
+                      {plan.name}
+                    </p>
+                    <div className="flex items-baseline gap-1 mt-1">
+                      <span className={`text-3xl font-black ${popular ? "text-white" : "text-gray-900"}`}>
+                        ${priceFormatter.format(plan.price)}
+                      </span>
+                      <span className={`text-sm ${popular ? "text-white/70" : "text-gray-400"}`}>
+                        ARS/mes
+                      </span>
+                    </div>
+                  </div>
+                  <ul className="flex flex-col gap-2 flex-1">
+                    {[
+                      `Hasta ${plan.maxStudents} alumnos`,
+                      "Rutinas ilimitadas",
+                      "Chat integrado",
+                      "Corrección de videos",
+                      "Historial de cargas",
+                      "Notificaciones push",
+                    ].map((feat) => (
+                      <li
+                        key={feat}
+                        className={`flex items-center gap-2 text-sm ${popular ? "text-white/90" : "text-gray-600"}`}
+                      >
+                        <svg
+                          className="h-4 w-4 flex-shrink-0"
+                          style={{ color: popular ? "rgba(255,255,255,0.7)" : "#534AB7" }}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                        {feat}
+                      </li>
+                    ))}
+                  </ul>
+                  <div
+                    className="mt-2 inline-flex items-center justify-center rounded-xl py-3 text-sm font-bold opacity-70 cursor-default select-none"
+                    style={{
+                      background: popular ? "rgba(255,255,255,0.15)" : "rgba(83,74,183,0.5)",
+                      color: "#fff",
+                      border: popular ? "1px solid rgba(255,255,255,0.25)" : "none",
+                    }}
+                  >
+                    Disponible próximamente
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -303,10 +424,10 @@ export default async function LandingPage() {
           style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}
         >
           <h2 className="text-2xl font-black text-white leading-tight">
-            ¿Listo para organizarte mejor?
+            Sumate a la beta gratuita
           </h2>
           <p className="text-white/80 text-sm">
-            Empezá gratis hoy. Sin tarjeta de crédito, sin compromisos.
+            Probá TrackFit Pro gratis mientras seguimos construyendo. Sin tarjeta, sin compromiso.
           </p>
           <Link
             href="/register"

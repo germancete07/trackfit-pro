@@ -10,13 +10,17 @@ import { useToast } from "@/components/shared/ToastProvider";
 import { createTemplateAction, updateTemplateAction, type DayDraft } from "@/app/dashboard/templates/actions";
 import { ExerciseLibraryPicker, type PickedExercise } from "@/components/trainer/ExerciseLibraryPicker";
 import { cn } from "@/lib/utils";
-import { parseRepsText, formatTargetsToReps, isValidTargetRep } from "@/lib/repsParsing";
+import {
+  parseRepsText, formatTargetsToReps, isValidTargetRep,
+  formatTargetsToSecondsText, isValidTargetSeconds,
+} from "@/lib/repsParsing";
 import type { SessionTemplate, TemplateExercise } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface ExDraft {
   name: string; sets: number; reps: string; target_reps: number[];
+  measure_type: "reps" | "time"; target_seconds: number[];
   rest_seconds: number; youtube_url: string; technical_note: string;
   superset_group: string | null;
   library_exercise_id?: string | null;
@@ -66,23 +70,33 @@ function autoSortByBlock(exercises: ExWithId[]): ExWithId[] {
 }
 
 function emptyExFields(id: number): ExWithId {
-  return { _id: id, name: "", sets: 3, reps: "10-10-10", target_reps: [10, 10, 10], rest_seconds: 90, youtube_url: "", technical_note: "", superset_group: null, library_exercise_id: null };
+  return {
+    _id: id, name: "", sets: 3, reps: "10-10-10", target_reps: [10, 10, 10],
+    measure_type: "reps", target_seconds: [10, 10, 10],
+    rest_seconds: 90, youtube_url: "", technical_note: "", superset_group: null, library_exercise_id: null,
+  };
 }
 
 function mapTemplateExercises(exs: TemplateExercise[], idCounter: { current: number }): ExWithId[] {
-  return exs.sort((a, b) => a.sort_order - b.sort_order).map(ex => ({
-    _id: idCounter.current++,
-    name: ex.name, sets: ex.sets, reps: ex.reps,
-    // Old routines have no structured target_reps yet — derive it from the
-    // legacy text so the trainer sees the real state (mismatch included)
-    // as soon as they open the routine, instead of only at save time.
-    target_reps: ex.target_reps ?? parseRepsText(ex.reps),
-    rest_seconds: ex.rest_seconds ?? 90,
-    youtube_url: ex.youtube_url ?? "",
-    technical_note: ex.technical_note ?? "",
-    superset_group: ex.superset_group ?? null,
-    library_exercise_id: ex.library_exercise_id ?? null,
-  }));
+  return exs.sort((a, b) => a.sort_order - b.sort_order).map(ex => {
+    const measure_type = ex.measure_type ?? "reps";
+    return {
+      _id: idCounter.current++,
+      name: ex.name, sets: ex.sets, reps: ex.reps,
+      measure_type,
+      // Old routines have no structured target_reps/target_seconds yet —
+      // derive whichever applies from the legacy text so the trainer sees
+      // the real state (mismatch included) as soon as they open the
+      // routine, instead of only at save time.
+      target_reps: ex.target_reps ?? (measure_type === "reps" ? parseRepsText(ex.reps) : []),
+      target_seconds: ex.target_seconds ?? (measure_type === "time" ? parseRepsText(ex.reps) : []),
+      rest_seconds: ex.rest_seconds ?? 90,
+      youtube_url: ex.youtube_url ?? "",
+      technical_note: ex.technical_note ?? "",
+      superset_group: ex.superset_group ?? null,
+      library_exercise_id: ex.library_exercise_id ?? null,
+    };
+  });
 }
 
 // ── BlockHeader ───────────────────────────────────────────────────────────────
@@ -180,6 +194,73 @@ function RepsChips({ sets, targetReps, onChange }: RepsChipsProps) {
   );
 }
 
+// ── TimeChips ─────────────────────────────────────────────────────────────────
+// Same shape/interaction as RepsChips, for time-mode (isometric) exercises —
+// one editable chip per set, in seconds, always `sets` slots.
+
+interface TimeChipsProps {
+  sets: number;
+  targetSeconds: number[];
+  onChange: (newTargets: number[]) => void;
+}
+
+function TimeChips({ sets, targetSeconds, onChange }: TimeChipsProps) {
+  const [local, setLocal] = useState<string[]>(() =>
+    Array.from({ length: sets }, (_, i) => (targetSeconds[i] !== undefined ? String(targetSeconds[i]) : ""))
+  );
+  const prevExternal = useRef(targetSeconds);
+  const prevSets = useRef(sets);
+  if (prevExternal.current !== targetSeconds || prevSets.current !== sets) {
+    prevExternal.current = targetSeconds;
+    prevSets.current = sets;
+    setLocal(Array.from({ length: sets }, (_, i) => (targetSeconds[i] !== undefined ? String(targetSeconds[i]) : "")));
+  }
+
+  function commit(idx: number, raw: string) {
+    const n = parseInt(raw, 10);
+    const next = [...targetSeconds];
+    if (raw.trim() === "" || isNaN(n)) {
+      if (idx < next.length) next.splice(idx, 1);
+    } else {
+      while (next.length <= idx) next.push(n);
+      next[idx] = n;
+    }
+    onChange(next);
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {Array.from({ length: sets }, (_, i) => {
+        const val = targetSeconds[i];
+        const invalid = val !== undefined && !isValidTargetSeconds(val);
+        return (
+          <div key={i} className="flex flex-col items-center gap-0.5">
+            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wide">S{i + 1}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={local[i] ?? ""}
+              placeholder="—"
+              onChange={e => {
+                const v = e.target.value;
+                setLocal(prev => prev.map((x, idx) => idx === i ? v : x));
+                if (v.trim() !== "" && !isNaN(parseInt(v, 10))) commit(i, v);
+              }}
+              onBlur={e => commit(i, e.target.value)}
+              className={cn(
+                "h-9 w-11 rounded-lg border text-center text-sm font-bold outline-none transition-colors",
+                invalid
+                  ? "border-red-400 text-red-500 bg-red-50"
+                  : "border-gray-200 text-gray-800 focus:border-brand-400"
+              )}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ── JoinBlockPrompt ───────────────────────────────────────────────────────────
 
 function JoinBlockPrompt({ block, onConfirm, onDismiss }: { block: string; onConfirm: () => void; onDismiss: () => void; }) {
@@ -217,6 +298,8 @@ interface ExerciseRowProps {
   onToggleExpand: (id: number) => void;
   onUpdateField: (id: number, field: keyof ExDraft, value: string | number | null) => void;
   onUpdateReps: (id: number, reps: string, target_reps: number[]) => void;
+  onUpdateTime: (id: number, reps: string, target_seconds: number[]) => void;
+  onUpdateMode: (id: number, measure_type: "reps" | "time") => void;
   onUpdateBlock: (id: number, newGroup: string | null) => void;
   onRemove: (id: number) => void;
   onMoveUp: (id: number) => void;
@@ -231,7 +314,7 @@ interface ExerciseRowProps {
 const ExerciseRow = React.memo(function ExerciseRow({
   ex, index, totalCount, isExpanded, isDragging, isOver,
   groupColor, groupCount, label, canMoveUp, canMoveDown,
-  onToggleExpand, onUpdateField, onUpdateReps, onUpdateBlock, onRemove,
+  onToggleExpand, onUpdateField, onUpdateReps, onUpdateTime, onUpdateMode, onUpdateBlock, onRemove,
   onMoveUp, onMoveDown, onDragStart, onDragEnter, onDragOver, onDrop, onDragEnd,
 }: ExerciseRowProps) {
   const [localYt, setLocalYt] = useState(ex.youtube_url);
@@ -309,7 +392,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
         </button>
 
         {totalCount > 1 && (
-          <button type="button" onClick={() => onRemove(id)}
+          <button type="button" onClick={() => { if (confirm(`¿Eliminar "${ex.name || "este ejercicio"}"?`)) onRemove(id); }}
             className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors" aria-label="Eliminar ejercicio">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -327,38 +410,81 @@ const ExerciseRow = React.memo(function ExerciseRow({
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-500 flex-shrink-0">Biblioteca</span>
             )}
           </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Se mide en</p>
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => onUpdateMode(id, "reps")}
+                className={cn("text-xs font-bold px-3 py-1.5 rounded-full border transition-all",
+                  ex.measure_type === "reps" ? "bg-gray-800 text-white border-gray-800" : "bg-white text-gray-400 border-gray-200 hover:border-gray-300")}>
+                Reps
+              </button>
+              <button type="button" onClick={() => onUpdateMode(id, "time")}
+                className={cn("text-xs font-bold px-3 py-1.5 rounded-full border transition-all",
+                  ex.measure_type === "time" ? "bg-gray-800 text-white border-gray-800" : "bg-white text-gray-400 border-gray-200 hover:border-gray-300")}>
+                Tiempo
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-2">
             <Input label="Series" type="number" inputMode="numeric" min="1" max="20"
               value={localSets}
               onChange={e => setLocalSets(e.target.value)}
               onBlur={() => { const v = parseInt(localSets); onUpdateField(id, "sets", isNaN(v) ? 1 : Math.max(1, v)); setLocalSets(String(isNaN(v) ? 1 : Math.max(1, v))); }} />
-            <Input label="Reps" placeholder="15-12-10-8" value={ex.reps}
-              onChange={e => onUpdateReps(id, e.target.value, parseRepsText(e.target.value))} />
+            {ex.measure_type === "reps" ? (
+              <Input label="Reps" placeholder="15-12-10-8" value={ex.reps}
+                onChange={e => onUpdateReps(id, e.target.value, parseRepsText(e.target.value))} />
+            ) : (
+              <Input label="Tiempo (seg)" placeholder="30-45-60" value={ex.reps}
+                onChange={e => onUpdateTime(id, e.target.value, parseRepsText(e.target.value))} />
+            )}
             <Input label="Descanso (s)" type="number" inputMode="numeric" min="0"
               value={localRest}
               onChange={e => setLocalRest(e.target.value)}
               onBlur={() => { const v = parseInt(localRest); onUpdateField(id, "rest_seconds", isNaN(v) ? 0 : Math.max(0, v)); setLocalRest(String(isNaN(v) ? 0 : Math.max(0, v))); }} />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Reps objetivo por serie</p>
-            <RepsChips
-              sets={ex.sets}
-              targetReps={ex.target_reps}
-              onChange={next => onUpdateReps(id, formatTargetsToReps(next), next)}
-            />
-            {ex.target_reps.length !== ex.sets && (
-              <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
-                <span className="text-sm flex-shrink-0">⚠️</span>
-                <p className="text-xs font-medium text-amber-700">
-                  Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de reps tiene {ex.target_reps.length} valor{ex.target_reps.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
-                </p>
-              </div>
-            )}
-            {ex.target_reps.some(v => !isValidTargetRep(v)) && (
-              <p className="text-xs font-medium text-red-500">Las reps objetivo deben estar entre 6 y 20.</p>
-            )}
-          </div>
+          {ex.measure_type === "reps" ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Reps objetivo por serie</p>
+              <RepsChips
+                sets={ex.sets}
+                targetReps={ex.target_reps}
+                onChange={next => onUpdateReps(id, formatTargetsToReps(next), next)}
+              />
+              {ex.target_reps.length !== ex.sets && (
+                <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
+                  <span className="text-sm flex-shrink-0">⚠️</span>
+                  <p className="text-xs font-medium text-amber-700">
+                    Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de reps tiene {ex.target_reps.length} valor{ex.target_reps.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
+                  </p>
+                </div>
+              )}
+              {ex.target_reps.some(v => !isValidTargetRep(v)) && (
+                <p className="text-xs font-medium text-red-500">Las reps objetivo deben estar entre 6 y 20.</p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Tiempo objetivo por serie (segundos)</p>
+              <TimeChips
+                sets={ex.sets}
+                targetSeconds={ex.target_seconds}
+                onChange={next => onUpdateTime(id, formatTargetsToSecondsText(next), next)}
+              />
+              {ex.target_seconds.length !== ex.sets && (
+                <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
+                  <span className="text-sm flex-shrink-0">⚠️</span>
+                  <p className="text-xs font-medium text-amber-700">
+                    Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de tiempo tiene {ex.target_seconds.length} valor{ex.target_seconds.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
+                  </p>
+                </div>
+              )}
+              {ex.target_seconds.some(v => !isValidTargetSeconds(v)) && (
+                <p className="text-xs font-medium text-red-500">El tiempo objetivo debe estar entre 5 y 60 segundos.</p>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Bloque / Superserie</p>
@@ -541,13 +667,18 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         id: d.id ?? null,
         day_number: d.day_number,
         name: d.name,
-        exercises: (d.exercises ?? []).map((ex) => ({
-          _id: nextIdRef.current++,
-          name: ex.name ?? "", sets: ex.sets ?? 3, reps: ex.reps ?? "10-10-10",
-          target_reps: ex.target_reps ?? parseRepsText(ex.reps ?? "10-10-10"),
-          rest_seconds: ex.rest_seconds ?? 90, youtube_url: ex.youtube_url ?? "",
-          technical_note: ex.technical_note ?? "", superset_group: ex.superset_group ?? null,
-        })),
+        exercises: (d.exercises ?? []).map((ex) => {
+          const measure_type = ex.measure_type ?? "reps";
+          return {
+            _id: nextIdRef.current++,
+            name: ex.name ?? "", sets: ex.sets ?? 3, reps: ex.reps ?? "10-10-10",
+            measure_type,
+            target_reps: ex.target_reps ?? (measure_type === "reps" ? parseRepsText(ex.reps ?? "10-10-10") : []),
+            target_seconds: ex.target_seconds ?? (measure_type === "time" ? parseRepsText(ex.reps ?? "10-10-10") : []),
+            rest_seconds: ex.rest_seconds ?? 90, youtube_url: ex.youtube_url ?? "",
+            technical_note: ex.technical_note ?? "", superset_group: ex.superset_group ?? null,
+          };
+        }),
       }));
       setName(draft.name ?? "");
       setDescription(draft.description ?? "");
@@ -610,6 +741,29 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
     setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
       ...d,
       exercises: d.exercises.map(ex => ex._id === id ? { ...ex, reps, target_reps } : ex),
+    }));
+  }, [activeDayKey]);
+
+  const onUpdateTime = useCallback((id: number, reps: string, target_seconds: number[]) => {
+    setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
+      ...d,
+      exercises: d.exercises.map(ex => ex._id === id ? { ...ex, reps, target_seconds } : ex),
+    }));
+  }, [activeDayKey]);
+
+  const onUpdateMode = useCallback((id: number, measure_type: "reps" | "time") => {
+    setDays(prev => prev.map(d => d._key !== activeDayKey ? d : {
+      ...d,
+      exercises: d.exercises.map(ex => {
+        if (ex._id !== id || ex.measure_type === measure_type) return ex;
+        // Re-sync the quick-entry text to whichever pair becomes active, so
+        // the collapsed summary and legacy-fallback text never disagree with
+        // the newly active chips.
+        const reps = measure_type === "reps"
+          ? formatTargetsToReps(ex.target_reps)
+          : formatTargetsToSecondsText(ex.target_seconds);
+        return { ...ex, measure_type, reps };
+      }),
     }));
   }, [activeDayKey]);
 
@@ -730,14 +884,21 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         setError(`Todos los ejercicios de "${day.name}" necesitan nombre`);
         return;
       }
-      const mismatched = day.exercises.find(ex => ex.target_reps.length !== ex.sets);
+      const mismatched = day.exercises.find(ex =>
+        ex.measure_type === "reps" ? ex.target_reps.length !== ex.sets : ex.target_seconds.length !== ex.sets
+      );
       if (mismatched) {
-        setError(`"${mismatched.name || "Ejercicio"}" en "${day.name}": ${mismatched.sets} series pero ${mismatched.target_reps.length} valores de reps. Ajustalo antes de guardar.`);
+        const unit = mismatched.measure_type === "reps" ? "reps" : "tiempo";
+        const count = mismatched.measure_type === "reps" ? mismatched.target_reps.length : mismatched.target_seconds.length;
+        setError(`"${mismatched.name || "Ejercicio"}" en "${day.name}": ${mismatched.sets} series pero ${count} valores de ${unit}. Ajustalo antes de guardar.`);
         return;
       }
-      const outOfRange = day.exercises.find(ex => ex.target_reps.some(v => !isValidTargetRep(v)));
+      const outOfRange = day.exercises.find(ex =>
+        ex.measure_type === "reps" ? ex.target_reps.some(v => !isValidTargetRep(v)) : ex.target_seconds.some(v => !isValidTargetSeconds(v))
+      );
       if (outOfRange) {
-        setError(`"${outOfRange.name || "Ejercicio"}" en "${day.name}": las reps objetivo deben estar entre 6 y 20.`);
+        const rangeMsg = outOfRange.measure_type === "reps" ? "las reps objetivo deben estar entre 6 y 20" : "el tiempo objetivo debe estar entre 5 y 60 segundos";
+        setError(`"${outOfRange.name || "Ejercicio"}" en "${day.name}": ${rangeMsg}.`);
         return;
       }
     }
@@ -749,7 +910,13 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
       id: day.id ?? undefined,
       day_number: i + 1,
       name: day.name.trim() || `Día ${i + 1}`,
-      exercises: day.exercises.map(({ _id, ...rest }) => rest),
+      exercises: day.exercises.map(({ _id, target_reps, target_seconds, ...rest }) => ({
+        ...rest,
+        // Enforce the "exactly one active pair" invariant at the boundary —
+        // only the pair matching measure_type is persisted, the other is null.
+        target_reps: rest.measure_type === "reps" ? target_reps : null,
+        target_seconds: rest.measure_type === "time" ? target_seconds : null,
+      })),
     }));
 
     const result = isEdit
@@ -924,6 +1091,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
                 groupColor={groupColor} groupCount={cnt} label={lbl}
                 canMoveUp={i > 0} canMoveDown={i < exercises.length - 1}
                 onToggleExpand={toggleExpand} onUpdateField={onUpdateField} onUpdateReps={onUpdateReps}
+                onUpdateTime={onUpdateTime} onUpdateMode={onUpdateMode}
                 onUpdateBlock={onUpdateBlock} onRemove={removeExercise}
                 onMoveUp={onMoveUp} onMoveDown={onMoveDown}
                 onDragStart={onDragStart} onDragEnter={onDragEnter}

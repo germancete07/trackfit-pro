@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
 interface ExDraft {
-  name: string; sets: number; reps: string; target_reps?: number[];
+  name: string; sets: number; reps: string; target_reps?: number[] | null;
+  measure_type?: "reps" | "time"; target_seconds?: number[] | null;
   rest_seconds: number; youtube_url: string; technical_note: string;
   superset_group: string | null;
   library_exercise_id?: string | null;
@@ -73,6 +74,8 @@ export async function createTemplateAction(
           sets: ex.sets,
           reps: ex.reps.trim(),
           target_reps: ex.target_reps ?? null,
+          measure_type: ex.measure_type ?? "reps",
+          target_seconds: ex.target_seconds ?? null,
           rest_seconds: ex.rest_seconds || null,
           youtube_url: ex.youtube_url.trim() || null,
           technical_note: ex.technical_note.trim() || null,
@@ -219,6 +222,8 @@ export async function updateTemplateAction(
       sets: ex.sets,
       reps: ex.reps.trim(),
       target_reps: ex.target_reps ?? null,
+      measure_type: ex.measure_type ?? "reps",
+      target_seconds: ex.target_seconds ?? null,
       rest_seconds: ex.rest_seconds || null,
       youtube_url: ex.youtube_url.trim() || null,
       technical_note: ex.technical_note.trim() || null,
@@ -316,7 +321,9 @@ export async function duplicateTemplateAction(id: string) {
   interface OrigDay {
     id: string; day_number: number; name: string; sort_order: number;
     template_exercises: Array<{
-      name: string; sets: number; reps: string; target_reps: number[] | null; rest_seconds: number | null;
+      name: string; sets: number; reps: string; target_reps: number[] | null;
+      measure_type: "reps" | "time"; target_seconds: number[] | null;
+      rest_seconds: number | null;
       youtube_url: string | null; technical_note: string | null;
       sort_order: number; superset_group: string | null;
     }>;
@@ -342,6 +349,7 @@ export async function duplicateTemplateAction(id: string) {
       template_id: copy.id,
       routine_day_id: newDay.id,
       name: ex.name, sets: ex.sets, reps: ex.reps, target_reps: ex.target_reps ?? null,
+      measure_type: ex.measure_type ?? "reps", target_seconds: ex.target_seconds ?? null,
       rest_seconds: ex.rest_seconds, youtube_url: ex.youtube_url,
       technical_note: ex.technical_note, sort_order: ex.sort_order,
       superset_group: ex.superset_group || null,
@@ -404,6 +412,7 @@ export async function saveSessionAsTemplateAction(
       template_id: tpl.id,
       routine_day_id: rdRow.id,
       name: ex.name, sets: ex.sets, reps: ex.reps, target_reps: ex.target_reps ?? null,
+      measure_type: ex.measure_type ?? "reps", target_seconds: ex.target_seconds ?? null,
       rest_seconds: ex.rest_seconds, youtube_url: ex.youtube_url,
       technical_note: ex.technical_note, sort_order: i,
       superset_group: ex.superset_group || null,

@@ -70,6 +70,8 @@ export interface TemplateExercise {
   sets: number;
   reps: string;
   target_reps: number[] | null;
+  measure_type: "reps" | "time";
+  target_seconds: number[] | null;
   rest_seconds: number | null;
   youtube_url: string | null;
   technical_note: string | null;
@@ -139,6 +141,8 @@ export interface Exercise {
   sets: number;
   reps: string;
   target_reps: number[] | null;
+  measure_type: "reps" | "time";
+  target_seconds: number[] | null;
   rest_seconds: number | null;
   youtube_url: string | null;
   technical_note: string | null;
@@ -160,6 +164,9 @@ export interface ExerciseLog {
   completed_sets: number | null;
   target_reps: number[] | null;
   actual_reps: number[] | null;
+  measure_type: "reps" | "time";
+  target_seconds: number[] | null;
+  actual_seconds: number[] | null;
   rpe: number | null;
   comment: string | null;
   logged_at: string;

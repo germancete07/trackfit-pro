@@ -53,7 +53,9 @@ export async function createAssignmentAction(data: {
   // Fetch exercises for each routine day (separate query, avoids schema-cache FK issues)
   type RawExercise = {
     routine_day_id: string | null;
-    name: string; sets: number; reps: string; target_reps: number[] | null; rest_seconds: number | null;
+    name: string; sets: number; reps: string; target_reps: number[] | null;
+    measure_type: "reps" | "time"; target_seconds: number[] | null;
+    rest_seconds: number | null;
     youtube_url: string | null; technical_note: string | null;
     sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -65,7 +67,7 @@ export async function createAssignmentAction(data: {
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, measure_type, target_seconds, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawExercise[] };
@@ -248,6 +250,7 @@ export async function regenerateSessionsAction(
 
   type RawEx = {
     routine_day_id: string | null; name: string; sets: number; reps: string; target_reps: number[] | null;
+    measure_type: "reps" | "time"; target_seconds: number[] | null;
     rest_seconds: number | null; youtube_url: string | null;
     technical_note: string | null; sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -255,7 +258,7 @@ export async function regenerateSessionsAction(
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, measure_type, target_seconds, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawEx[] };
@@ -391,6 +394,7 @@ export async function updateAssignmentTrainingDaysAction(
 
   type RawEx = {
     routine_day_id: string | null; name: string; sets: number; reps: string; target_reps: number[] | null;
+    measure_type: "reps" | "time"; target_seconds: number[] | null;
     rest_seconds: number | null; youtube_url: string | null;
     technical_note: string | null; sort_order: number; superset_group: string | null;
     library_exercise_id: string | null;
@@ -398,7 +402,7 @@ export async function updateAssignmentTrainingDaysAction(
   const { data: rawExercises } = dayIds.length > 0
     ? await supabase
         .from("template_exercises")
-        .select("routine_day_id, name, sets, reps, target_reps, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
+        .select("routine_day_id, name, sets, reps, target_reps, measure_type, target_seconds, rest_seconds, youtube_url, technical_note, sort_order, superset_group, library_exercise_id")
         .in("routine_day_id", dayIds)
         .order("sort_order")
     : { data: [] as RawEx[] };

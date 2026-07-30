@@ -10,7 +10,7 @@ import { useTimer } from "@/components/shared/TimerContext";
 import { SessionComplete } from "@/components/student/SessionComplete";
 import { finishSessionAction, getPrevMaxAction, notifyPRAction } from "@/app/dashboard/my-sessions/actions";
 import { Modal } from "@/components/ui/Modal";
-import { parseRepsText, isValidActualRep } from "@/lib/repsParsing";
+import { parseRepsText, isValidActualRep, isValidActualSeconds } from "@/lib/repsParsing";
 import type { Exercise, Session } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -21,17 +21,21 @@ interface ExerciseWithLogs extends Exercise {
     completed_sets: number | null;
     target_reps: number[] | null;
     actual_reps: number[] | null;
+    measure_type: "reps" | "time";
+    target_seconds: number[] | null;
+    actual_seconds: number[] | null;
     rpe: number | null;
     comment: string | null;
   }[];
 }
 
 /**
- * The reps target actually shown to the student for a given exercise.
- * Structured target_reps wins; old routines without it fall back to
- * parsing the legacy free-text `reps` field.
+ * The target actually shown to the student for a given exercise — reps or
+ * seconds depending on measure_type. Structured target wins; old routines
+ * without it fall back to parsing the legacy free-text `reps` field.
  */
-function effectiveTargetReps(ex: ExerciseWithLogs): number[] {
+function effectiveTarget(ex: ExerciseWithLogs): number[] {
+  if (ex.measure_type === "time") return ex.target_seconds ?? parseRepsText(ex.reps);
   return ex.target_reps ?? parseRepsText(ex.reps);
 }
 
@@ -143,13 +147,13 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       const numSets = Math.max(ex.sets || 1, 1);
       const checkedCount = Math.min(prev?.completed_sets ?? 0, numSets);
       const savedWeight = prev?.weight_kg?.toString() ?? "";
-      const target = effectiveTargetReps(ex);
+      const target = effectiveTarget(ex);
       init[ex.id] = {
         sets: Array.from({ length: numSets }, (_, i) => {
           // Priority: what the student actually logged before → the
           // exercise's target for that set → a sane default.
-          const actual = prev?.actual_reps?.[i];
-          const reps = actual ?? target[i] ?? 10;
+          const actual = ex.measure_type === "time" ? prev?.actual_seconds?.[i] : prev?.actual_reps?.[i];
+          const reps = actual ?? target[i] ?? (ex.measure_type === "time" ? 30 : 10);
           return {
             weight: savedWeight,
             reps: String(reps),
@@ -209,16 +213,25 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
     const current = prevState.sets[setIdx];
 
     // Weight + reps (even the prefilled default) must be loaded before a set
-    // can be marked done. Unchecking never needs validation.
+    // can be marked done — except in time mode, where weight is optional
+    // (many isometric holds are bodyweight-only or use a resistance band).
+    // Unchecking never needs validation.
+    const isTimeMode = ex.measure_type === "time";
     if (!wasChecked) {
-      const w = parseFloat(current.weight);
-      const r = parseInt(current.reps, 10);
-      if (!current.weight.trim() || isNaN(w) || w <= 0) {
-        showToast("Ingresá el peso antes de tildar la serie", "error");
-        return;
+      if (!isTimeMode) {
+        const w = parseFloat(current.weight);
+        if (!current.weight.trim() || isNaN(w) || w <= 0) {
+          showToast("Ingresá el peso antes de tildar la serie", "error");
+          return;
+        }
       }
-      if (!current.reps.trim() || !isValidActualRep(r)) {
-        showToast("Ingresá reps válidas (4 a 20) antes de tildar la serie", "error");
+      const r = parseInt(current.reps, 10);
+      const validNow = isTimeMode ? isValidActualSeconds(r) : isValidActualRep(r);
+      if (!current.reps.trim() || !validNow) {
+        showToast(
+          isTimeMode ? "Ingresá un tiempo válido (3 a 60 segundos) antes de tildar la serie" : "Ingresá reps válidas (4 a 20) antes de tildar la serie",
+          "error"
+        );
         return;
       }
     }
@@ -242,17 +255,19 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       .filter(w => !isNaN(w) && w > 0);
     const maxWeight = checkedWeights.length > 0 ? Math.max(...checkedWeights) : null;
 
-    // Real reps per set, index-aligned with the sets array; null where the
+    // Real values per set, index-aligned with the sets array; null where the
     // set isn't checked yet. Snapshot the target used to prefill, so the
     // comparison stays meaningful even if the routine is edited later.
-    const actualReps = newSets.map(s => {
+    const actualValues = newSets.map(s => {
       if (!s.checked) return null;
       const r = parseInt(s.reps, 10);
       return isNaN(r) ? null : r;
     });
-    const targetReps = effectiveTargetReps(ex);
+    const target = effectiveTarget(ex);
+    const targetValues = target.length > 0 ? target : null;
 
-    // Auto-save to Supabase
+    // Auto-save to Supabase — exactly one pair (reps or seconds) is
+    // populated per the measure_type invariant; the other stays null.
     const supabase = createClient();
     const { error } = await supabase.from("exercise_logs").upsert({
       exercise_id: exId,
@@ -260,8 +275,11 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       session_id: session.id,
       weight_kg: maxWeight,
       completed_sets: checkedCount,
-      target_reps: targetReps.length > 0 ? targetReps : null,
-      actual_reps: actualReps,
+      measure_type: ex.measure_type,
+      target_reps: isTimeMode ? null : targetValues,
+      actual_reps: isTimeMode ? null : actualValues,
+      target_seconds: isTimeMode ? targetValues : null,
+      actual_seconds: isTimeMode ? actualValues : null,
       rpe: prevState.rpe,
       logged_at: new Date().toISOString(),
     }, { onConflict: "exercise_id,student_id" });
@@ -369,7 +387,8 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       session.is_deload && ex.exercise_logs?.[0]?.weight_kg
         ? Math.round(ex.exercise_logs[0].weight_kg * 0.6 * 2) / 2
         : null;
-    const target = effectiveTargetReps(ex)[setIdx];
+    const isTimeMode = ex.measure_type === "time";
+    const target = effectiveTarget(ex)[setIdx];
 
     return (
       <div
@@ -382,12 +401,14 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
         <div className="flex items-center justify-between px-0.5">
           <span className="text-xs font-black text-white/25 tabular-nums">Serie {setIdx + 1}</span>
           {target !== undefined && (
-            <span className="text-[11px] text-white/30 font-medium">Objetivo: {target} reps</span>
+            <span className="text-[11px] text-white/30 font-medium">
+              Objetivo: {target} {isTimeMode ? "segundos" : "reps"}
+            </span>
           )}
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Weight input */}
+          {/* Weight input — optional in time mode */}
           <input
             type="number"
             inputMode="decimal"
@@ -403,15 +424,15 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
                 : "border-white/10 text-white focus:border-brand-500"
             )}
           />
-          <span className="text-xs text-white/25 flex-shrink-0">kg</span>
+          <span className="text-xs text-white/25 flex-shrink-0">kg{isTimeMode ? " (opcional)" : ""}</span>
 
-          {/* Reps input, prefilled with the target */}
+          {/* Reps/seconds input, prefilled with the target */}
           <input
             type="number"
             inputMode="numeric"
             step="1"
-            min="4"
-            max="20"
+            min={isTimeMode ? 3 : 4}
+            max={isTimeMode ? 60 : 20}
             value={s.reps}
             onChange={e => updateSetReps(exId, setIdx, e.target.value)}
             className={cn(
@@ -421,7 +442,7 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
                 : "border-white/10 text-white focus:border-brand-500"
             )}
           />
-          <span className="text-xs text-white/25 flex-shrink-0">reps</span>
+          <span className="text-xs text-white/25 flex-shrink-0">{isTimeMode ? "seg" : "reps"}</span>
 
           {/* Check button */}
           <button

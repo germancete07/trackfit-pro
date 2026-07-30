@@ -224,6 +224,31 @@
   animation: cardIn 250ms ease-out both;
 }
 
+/* ── Hero reveal on load (landing) ─────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes heroReveal {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-hero-reveal {
+    /* Longhand on purpose (not the `animation` shorthand): the shorthand would set
+       animation-delay: 0s explicitly, which — being unlayered CSS — beats the layered
+       Tailwind `[animation-delay:Xms]` utility used for stagger regardless of source order. */
+    animation-name: heroReveal;
+    animation-duration: 600ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+  }
+}
+
 /* ── Utilities ──────────────────────────────────────────────────────── */
 
 @layer utilities {

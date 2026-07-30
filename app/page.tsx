@@ -27,7 +27,17 @@ export default async function LandingPage() {
   if (user) redirect("/dashboard");
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#F5F3EE", colorScheme: "light" }}>
+    <div
+      className="min-h-screen flex flex-col"
+      style={{
+        backgroundColor: "#F5F3EE",
+        backgroundImage:
+          "linear-gradient(180deg, #F1EFFA 0%, #F3F1F4 30%, #F5F3EE 65%, #F5F3EE 100%)",
+        backgroundSize: "100% 1400px",
+        backgroundRepeat: "no-repeat",
+        colorScheme: "light",
+      }}
+    >
 
       {/* ── Navbar ── */}
       <nav
@@ -65,36 +75,48 @@ export default async function LandingPage() {
       </nav>
 
       {/* ── Hero ── */}
-      <section className="flex flex-col items-center text-center px-6 pt-20 pb-16 gap-6">
-        <span
-          className="text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full"
-          style={{ background: "rgba(83,74,183,0.12)", color: "#534AB7", letterSpacing: "0.1em" }}
-        >
-          🚀 Beta gratuita · Sin tarjeta de crédito
-        </span>
-        <h1
-          className="text-4xl sm:text-5xl font-black text-gray-900 leading-tight max-w-2xl"
-          style={{ letterSpacing: "-1px" }}
-        >
-          Tu plataforma de entrenamiento personal
-        </h1>
-        <p className="text-lg text-gray-500 max-w-xl leading-relaxed">
-          Gestioná a tus alumnos, asigná rutinas, revisá videos y seguí el progreso de cada uno —
-          todo desde un solo lugar.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
-          <Link
-            href="/register"
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold text-white shadow-lg transition-all hover:shadow-xl hover:-translate-y-0.5"
-            style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}
+      <section className="relative overflow-hidden flex flex-col items-center text-center px-6 pt-20 pb-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-20 h-64 w-64 sm:-top-24 sm:-right-24 sm:h-[420px] sm:w-[420px] rounded-full"
+          style={{ background: "#534AB7", opacity: 0.18, filter: "blur(90px)" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 -left-24 h-52 w-52 sm:-left-32 sm:h-80 sm:w-80 rounded-full"
+          style={{ background: "#8884DE", opacity: 0.16, filter: "blur(80px)" }}
+        />
+        <div className="relative z-10 flex flex-col items-center gap-6">
+          <span
+            className="animate-hero-reveal text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full"
+            style={{ background: "rgba(83,74,183,0.12)", color: "#534AB7", letterSpacing: "0.1em" }}
           >
-            Unirme a la beta gratuita
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
-          </Link>
+            🚀 Beta gratuita · Sin tarjeta de crédito
+          </span>
+          <h1
+            className="animate-hero-reveal [animation-delay:100ms] text-4xl sm:text-5xl font-black text-gray-900 leading-tight max-w-2xl"
+            style={{ letterSpacing: "-1px" }}
+          >
+            Tu plataforma de entrenamiento personal
+          </h1>
+          <p className="animate-hero-reveal [animation-delay:200ms] text-lg text-gray-500 max-w-xl leading-relaxed">
+            Gestioná a tus alumnos, asigná rutinas, revisá videos y seguí el progreso de cada uno —
+            todo desde un solo lugar.
+          </p>
+          <div className="animate-hero-reveal [animation-delay:300ms] flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+            <Link
+              href="/register"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold text-white shadow-lg transition-all hover:shadow-xl hover:-translate-y-0.5"
+              style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}
+            >
+              Unirme a la beta gratuita
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </Link>
+          </div>
+          <p className="animate-hero-reveal [animation-delay:500ms] text-xs text-gray-400">Acceso completo, gratis durante la beta. Sin tarjeta, sin compromiso.</p>
         </div>
-        <p className="text-xs text-gray-400">Acceso completo, gratis durante la beta. Sin tarjeta, sin compromiso.</p>
       </section>
 
       {/* ── App mockup ── */}

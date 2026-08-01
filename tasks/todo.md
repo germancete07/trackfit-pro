@@ -1,13 +1,11 @@
-# Todo: Presencia visual + movimiento en el Hero
+# Todo: Sección "Por qué TrackFit Pro"
 
-Plan completo: `tasks/plan.md`. Spec: `specs/landing-hero-motion.md`.
+Plan completo: `tasks/plan.md`. Spec: `specs/landing-why-trackfit.md`.
 
-- [ ] Task 1: `app/globals.css` — keyframe `heroReveal` + `.animate-hero-reveal` (bajo `prefers-reduced-motion: no-preference`)
-- [ ] Task 2: `app/page.tsx` — degradado en el `<div>` raíz
-- [ ] Task 3: `app/page.tsx` — blobs + wrapper `relative z-10` + clases `animate-hero-reveal delay-*` en los 5 elementos del Hero
+- [ ] Task 1: Insertar la sección en `app/page.tsx` (entre mockup y Features, copy exacto con bloque 2 corregido)
 
 **Checkpoint:** `tsc`/`build` limpios.
 
-- [ ] Task 4: Verificación manual — cascada de animación, `prefers-reduced-motion`, responsive 375/768/1024/1280, scroll sin costura de color, vidrio de navbar sin romperse
+- [ ] Task 2: Verificación manual — orden de secciones, copy carácter por carácter, responsive 375/768/1024/1280, chips de ícono
 
-**Checkpoint final:** Success Criteria del spec cumplidos con evidencia real.
+**Checkpoint final:** Success Criteria del spec cumplidos con evidencia real, copy sin ninguna variación.

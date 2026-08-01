@@ -156,6 +156,62 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* ── Por qué TrackFit Pro ── */}
+      <section className="px-6 pb-20">
+        <div className="max-w-4xl mx-auto">
+          <h2
+            className="text-2xl font-black text-gray-900 text-center mb-10"
+            style={{ letterSpacing: "-0.5px" }}
+          >
+            Por qué TrackFit Pro
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              {
+                emoji: "💳",
+                title: "Cobrás en pesos, sin sorpresas",
+                desc: "Vía Mercado Pago, sin conversión de dólares ni comisiones raras. El precio que ves es el que pagás, todos los meses.",
+              },
+              {
+                emoji: "📦",
+                title: "Todo incluido, sin letra chica",
+                desc: "Ninguna función clave queda trabada detrás de un plan superior o un cobro extra. Lo que arrancás usando es lo que seguís teniendo.",
+              },
+              {
+                emoji: "🇦🇷",
+                title: "En español de Argentina, de verdad",
+                desc: "No es una traducción — series, repeticiones y descanso, como los decís vos.",
+              },
+              {
+                emoji: "📊",
+                title: "Tu historial de cargas, siempre a mano",
+                desc: "Cada serie, cada peso, cada progreso — ordenado y estable, sin que la app se cierre sola.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl p-6 flex flex-col gap-3"
+                style={{
+                  background: "rgba(255,255,255,0.85)",
+                  border: "0.5px solid rgba(0,0,0,0.07)",
+                  backdropFilter: "blur(8px)",
+                }}
+              >
+                <div
+                  className="h-12 w-12 rounded-full flex items-center justify-center text-2xl"
+                  style={{ background: "#534AB7" }}
+                  aria-hidden="true"
+                >
+                  {item.emoji}
+                </div>
+                <p className="font-bold text-base text-gray-900">{item.title}</p>
+                <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Features ── */}
       <section className="px-6 pb-20">
         <div className="max-w-4xl mx-auto">

@@ -247,6 +247,52 @@
     animation-timing-function: ease-out;
     animation-fill-mode: both;
   }
+
+  @keyframes ekgDraw {
+    0% {
+      stroke-dashoffset: 900;
+    }
+    50% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: -900;
+    }
+  }
+
+  .animate-ekg-draw {
+    animation-name: ekgDraw;
+    animation-duration: 3500ms;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes floatBlob {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(20px, -20px) scale(1.08);
+    }
+  }
+
+  .animate-float-blob {
+    animation-name: floatBlob;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+
+/* ── Hero CTA button — micro-interacción de hover real ──────────────── */
+
+.hero-cta-btn {
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+
+.hero-cta-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 12px 30px -8px var(--accent);
+  filter: brightness(1.08);
 }
 
 /* ── Utilities ──────────────────────────────────────────────────────── */

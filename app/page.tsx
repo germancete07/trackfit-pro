@@ -528,7 +528,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── CTA final ── */}
-      <section className="px-6 pb-20">
+      <section className="px-6 pb-20" style={{ background: "#0D0C14" }}>
         <div
           className="max-w-xl mx-auto rounded-3xl p-10 text-center flex flex-col gap-4"
           style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}
@@ -541,7 +541,7 @@ export default async function LandingPage() {
           </p>
           <Link
             href="/register"
-            className="self-center inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all hover:shadow-lg"
+            className="btn-glow-hover self-center inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold"
             style={{ background: "#fff", color: "#534AB7" }}
           >
             Crear mi cuenta
@@ -553,7 +553,7 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="px-6 py-8 text-center" style={{ borderTop: "0.5px solid rgba(0,0,0,0.06)" }}>
+      <footer className="px-6 py-8 text-center" style={{ background: "#100E18", borderTop: "0.5px solid rgba(255,255,255,0.08)" }}>
         <div className="flex items-center justify-center gap-2 mb-3">
           <div
             className="h-6 w-6 rounded-lg flex items-center justify-center"
@@ -561,11 +561,11 @@ export default async function LandingPage() {
           >
             <span className="text-white text-[10px] font-black">TF</span>
           </div>
-          <span className="font-black text-gray-700 text-sm">TrackFit Pro</span>
+          <span className="font-black text-sm" style={{ color: "#F5F3EE" }}>TrackFit Pro</span>
         </div>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs" style={{ color: "rgba(245,243,238,0.5)" }}>
           ¿Ya tenés cuenta?{" "}
-          <Link href="/login" className="font-semibold hover:underline" style={{ color: "#534AB7" }}>
+          <Link href="/login" className="font-semibold hover:underline" style={{ color: "#8B7FFF" }}>
             Iniciá sesión
           </Link>
         </p>

@@ -43,8 +43,9 @@ export default async function LandingPage() {
     <div
       className="min-h-screen flex flex-col"
       style={{
-        backgroundColor: "#F5F3EE",
-        colorScheme: "light",
+        backgroundColor: "#0D0C14",
+        colorScheme: "dark",
+        ["--accent" as any]: "#8B7FFF",
       }}
     >
 
@@ -52,9 +53,9 @@ export default async function LandingPage() {
       <nav
         className="sticky top-0 z-40 flex items-center justify-between px-6 py-4"
         style={{
-          background: "rgba(245,243,238,0.85)",
+          background: "rgba(13,12,20,0.85)",
           backdropFilter: "blur(12px)",
-          borderBottom: "0.5px solid rgba(0,0,0,0.06)",
+          borderBottom: "0.5px solid rgba(255,255,255,0.08)",
         }}
       >
         <div className="flex items-center gap-2.5">
@@ -64,18 +65,18 @@ export default async function LandingPage() {
           >
             <span className="text-white text-xs font-black">TF</span>
           </div>
-          <span className="font-black text-gray-900 tracking-tight">TrackFit Pro</span>
+          <span className="font-black tracking-tight" style={{ color: "#F5F3EE" }}>TrackFit Pro</span>
         </div>
         <div className="flex items-center gap-3">
           <Link
             href="/login"
-            className="text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors"
+            className="navbar-link text-sm font-semibold transition-colors"
           >
             Iniciar sesión
           </Link>
           <Link
             href="/register"
-            className="text-sm font-semibold text-white px-4 py-2 rounded-xl shadow-sm transition-all hover:shadow-md"
+            className="btn-glow-hover text-sm font-semibold text-white px-4 py-2 rounded-xl shadow-sm"
             style={{ background: "#534AB7" }}
           >
             Empezar gratis
@@ -86,7 +87,7 @@ export default async function LandingPage() {
       {/* ── Hero ── */}
       <section
         className={`${oswald.variable} relative overflow-hidden flex flex-col items-center text-center px-6 pt-20 pb-16`}
-        style={{ background: "#14121B", ["--accent" as any]: "#FF7A45" }}
+        style={{ background: "#0D0C14" }}
       >
         <div
           aria-hidden="true"
@@ -137,7 +138,7 @@ export default async function LandingPage() {
           <div className="animate-hero-reveal [animation-delay:300ms] flex flex-col sm:flex-row gap-3 w-full max-w-sm">
             <Link
               href="/register"
-              className="hero-cta-btn flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold"
+              className="btn-glow-hover flex-1 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-bold"
               style={{ background: "var(--accent)", color: "#14121B" }}
             >
               Unirme a la beta gratuita
@@ -151,15 +152,15 @@ export default async function LandingPage() {
       </section>
 
       {/* ── App mockup ── */}
-      <section className="px-6 pb-16 flex justify-center">
+      <section className="px-6 pb-16 flex justify-center" style={{ background: "#100E18" }}>
         <div
           className="w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl"
-          style={{ background: "linear-gradient(135deg, #1A1A1A, #2C2C2A, #1E1E2E)" }}
+          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
         >
           {/* Window chrome */}
           <div
             className="px-5 py-4 flex items-center gap-2"
-            style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
+            style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}
           >
             <div className="h-3 w-3 rounded-full bg-red-500/70" />
             <div className="h-3 w-3 rounded-full bg-yellow-500/70" />
@@ -188,11 +189,11 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Por qué TrackFit Pro ── */}
-      <section className="px-6 pb-20">
+      <section className="px-6 pb-20" style={{ background: "#0D0C14" }}>
         <div className="max-w-4xl mx-auto">
           <h2
-            className="text-2xl font-black text-gray-900 text-center mb-10"
-            style={{ letterSpacing: "-0.5px" }}
+            className="text-2xl font-black text-center mb-10"
+            style={{ letterSpacing: "-0.5px", color: "#F5F3EE" }}
           >
             Por qué TrackFit Pro
           </h2>
@@ -223,9 +224,8 @@ export default async function LandingPage() {
                 key={item.title}
                 className="rounded-2xl p-6 flex flex-col gap-3"
                 style={{
-                  background: "rgba(255,255,255,0.85)",
-                  border: "0.5px solid rgba(0,0,0,0.07)",
-                  backdropFilter: "blur(8px)",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.08)",
                 }}
               >
                 <div
@@ -235,8 +235,8 @@ export default async function LandingPage() {
                 >
                   {item.emoji}
                 </div>
-                <p className="font-bold text-base text-gray-900">{item.title}</p>
-                <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
+                <p className="font-bold text-base" style={{ color: "#F5F3EE" }}>{item.title}</p>
+                <p className="text-sm leading-relaxed" style={{ color: "rgba(245,243,238,0.6)" }}>{item.desc}</p>
               </div>
             ))}
           </div>
@@ -244,11 +244,11 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Features ── */}
-      <section className="px-6 pb-20">
+      <section className="px-6 pb-20" style={{ background: "#100E18" }}>
         <div className="max-w-4xl mx-auto">
           <h2
-            className="text-2xl font-black text-gray-900 text-center mb-10"
-            style={{ letterSpacing: "-0.5px" }}
+            className="text-2xl font-black text-center mb-10"
+            style={{ letterSpacing: "-0.5px", color: "#F5F3EE" }}
           >
             Todo lo que necesitás como entrenador
           </h2>
@@ -311,21 +311,20 @@ export default async function LandingPage() {
             ].map((f) => (
               <div
                 key={f.title}
-                className="rounded-2xl p-5 flex flex-col gap-3"
+                className="feature-card rounded-2xl p-5 flex flex-col gap-3"
                 style={{
-                  background: "rgba(255,255,255,0.85)",
-                  border: "0.5px solid rgba(0,0,0,0.07)",
-                  backdropFilter: "blur(8px)",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.08)",
                 }}
               >
                 <div
                   className="h-10 w-10 rounded-xl flex items-center justify-center"
-                  style={{ background: "rgba(83,74,183,0.10)" }}
+                  style={{ background: "rgba(83,74,183,0.20)" }}
                 >
                   {f.icon}
                 </div>
-                <p className="font-bold text-gray-900">{f.title}</p>
-                <p className="text-sm text-gray-500 leading-relaxed">{f.desc}</p>
+                <p className="font-bold" style={{ color: "#F5F3EE" }}>{f.title}</p>
+                <p className="text-sm leading-relaxed" style={{ color: "rgba(245,243,238,0.6)" }}>{f.desc}</p>
               </div>
             ))}
           </div>
@@ -333,18 +332,18 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Cómo funciona ── */}
-      <section className="px-6 pb-20">
+      <section className="px-6 pb-20" style={{ background: "#0D0C14" }}>
         <div className="max-w-4xl mx-auto">
           <h2
-            className="text-2xl font-black text-gray-900 text-center mb-10"
-            style={{ letterSpacing: "-0.5px" }}
+            className="text-2xl font-black text-center mb-10"
+            style={{ letterSpacing: "-0.5px", color: "#F5F3EE" }}
           >
             Cómo funciona
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-8 sm:gap-0">
             {/* Entrenador — bloque primario */}
             <div className="sm:col-span-3 sm:pr-8">
-              <h3 className="font-bold text-gray-900 mb-6">Para vos, entrenador</h3>
+              <h3 className="font-bold mb-6" style={{ color: "#F5F3EE" }}>Para vos, entrenador</h3>
               <ol className="flex flex-col">
                 {[
                   {
@@ -373,12 +372,12 @@ export default async function LandingPage() {
                         {i + 1}
                       </span>
                       {i < arr.length - 1 && (
-                        <span className="w-px flex-1 my-1" style={{ background: "rgba(83,74,183,0.25)" }} />
+                        <span className="w-px flex-1 my-1" style={{ background: "rgba(139,127,255,0.35)" }} />
                       )}
                     </div>
                     <div className={i < arr.length - 1 ? "pb-6" : ""}>
-                      <p className="font-bold text-gray-900">{step.title}</p>
-                      <p className="text-sm text-gray-500 leading-relaxed mt-1">{step.desc}</p>
+                      <p className="font-bold" style={{ color: "#F5F3EE" }}>{step.title}</p>
+                      <p className="text-sm leading-relaxed mt-1" style={{ color: "rgba(245,243,238,0.6)" }}>{step.desc}</p>
                     </div>
                   </li>
                 ))}
@@ -388,13 +387,13 @@ export default async function LandingPage() {
             {/* Alumno — bloque secundario */}
             <div
               className="sm:col-span-2 sm:pl-8 sm:border-l"
-              style={{ borderColor: "rgba(0,0,0,0.08)" }}
+              style={{ borderColor: "rgba(255,255,255,0.08)" }}
             >
               <div
                 className="rounded-2xl p-5"
-                style={{ background: "rgba(83,74,183,0.04)" }}
+                style={{ background: "rgba(83,74,183,0.10)" }}
               >
-                <h3 className="font-bold text-gray-900 mb-4 text-sm">Para tus alumnos</h3>
+                <h3 className="font-bold mb-4 text-sm" style={{ color: "#F5F3EE" }}>Para tus alumnos</h3>
                 <ol className="flex flex-col gap-4">
                   {[
                     {
@@ -418,8 +417,8 @@ export default async function LandingPage() {
                         {i + 1}
                       </span>
                       <div>
-                        <p className="font-bold text-sm text-gray-900">{step.title}</p>
-                        <p className="text-sm text-gray-500 leading-relaxed mt-0.5">{step.desc}</p>
+                        <p className="font-bold text-sm" style={{ color: "#F5F3EE" }}>{step.title}</p>
+                        <p className="text-sm leading-relaxed mt-0.5" style={{ color: "rgba(245,243,238,0.6)" }}>{step.desc}</p>
                       </div>
                     </li>
                   ))}
@@ -431,21 +430,21 @@ export default async function LandingPage() {
       </section>
 
       {/* ── Pricing ── */}
-      <section className="px-6 pb-20" id="precios">
+      <section className="px-6 pb-20" id="precios" style={{ background: "#100E18" }}>
         <div className="max-w-3xl mx-auto">
           <span
             className="block mx-auto mb-4 w-fit text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full"
-            style={{ background: "rgba(83,74,183,0.12)", color: "#534AB7", letterSpacing: "0.1em" }}
+            style={{ background: "rgba(83,74,183,0.25)", color: "#B8B2F0", letterSpacing: "0.1em" }}
           >
             Actualmente en beta gratuita · Los planes pagos llegan más adelante
           </span>
           <h2
-            className="text-2xl font-black text-gray-900 text-center mb-2"
-            style={{ letterSpacing: "-0.5px" }}
+            className="text-2xl font-black text-center mb-2"
+            style={{ letterSpacing: "-0.5px", color: "#F5F3EE" }}
           >
             Planes simples y transparentes
           </h2>
-          <p className="text-center text-gray-500 text-sm mb-10">
+          <p className="text-center text-sm mb-10" style={{ color: "rgba(245,243,238,0.6)" }}>
             Estos son los planes que vendrán cuando termine la beta. Por ahora, acceso completo gratis.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -458,10 +457,11 @@ export default async function LandingPage() {
                   style={{
                     background: popular
                       ? "linear-gradient(135deg, #534AB7, #4239A3)"
-                      : "rgba(255,255,255,0.85)",
-                    border: popular ? "none" : "0.5px solid rgba(0,0,0,0.07)",
-                    backdropFilter: "blur(8px)",
-                    boxShadow: popular ? "0 20px 60px rgba(83,74,183,0.35)" : "none",
+                      : "rgba(255,255,255,0.05)",
+                    border: popular
+                      ? "1px solid rgba(139,127,255,0.6)"
+                      : "1px solid rgba(255,255,255,0.08)",
+                    boxShadow: popular ? "0 0 40px rgba(83,74,183,0.45)" : "none",
                   }}
                 >
                   {popular && (
@@ -470,14 +470,14 @@ export default async function LandingPage() {
                     </span>
                   )}
                   <div>
-                    <p className={`font-bold text-lg ${popular ? "text-white" : "text-gray-900"}`}>
+                    <p className="font-bold text-lg" style={{ color: popular ? "#fff" : "#F5F3EE" }}>
                       {plan.name}
                     </p>
                     <div className="flex items-baseline gap-1 mt-1">
-                      <span className={`text-3xl font-black ${popular ? "text-white" : "text-gray-900"}`}>
+                      <span className="text-3xl font-black" style={{ color: popular ? "#fff" : "#F5F3EE" }}>
                         ${priceFormatter.format(plan.price)}
                       </span>
-                      <span className={`text-sm ${popular ? "text-white/70" : "text-gray-400"}`}>
+                      <span className="text-sm" style={{ color: popular ? "rgba(255,255,255,0.7)" : "rgba(245,243,238,0.5)" }}>
                         ARS/mes
                       </span>
                     </div>
@@ -493,7 +493,8 @@ export default async function LandingPage() {
                     ].map((feat) => (
                       <li
                         key={feat}
-                        className={`flex items-center gap-2 text-sm ${popular ? "text-white/90" : "text-gray-600"}`}
+                        className="flex items-center gap-2 text-sm"
+                        style={{ color: popular ? "rgba(255,255,255,0.9)" : "rgba(245,243,238,0.6)" }}
                       >
                         <svg
                           className="h-4 w-4 flex-shrink-0"

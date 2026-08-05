@@ -283,16 +283,40 @@
   }
 }
 
-/* ── Hero CTA button — micro-interacción de hover real ──────────────── */
+/* ── Botón con hover-glow — reusable en Navbar/Hero/CTA final ────────── */
 
-.hero-cta-btn {
+.btn-glow-hover {
   transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
 }
 
-.hero-cta-btn:hover {
+.btn-glow-hover:hover {
   transform: translateY(-3px) scale(1.03);
   box-shadow: 0 12px 30px -8px var(--accent);
   filter: brightness(1.08);
+}
+
+/* ── Feature card — hover real (se levanta + cambia de tono) ────────── */
+
+.feature-card {
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(139, 127, 255, 0.3);
+}
+
+/* ── Navbar link — hover real vía CSS (no puede ser onMouseEnter/onMouseLeave: ────
+   Link es un Client Component y este archivo es un Server Component, pasar un
+   event handler cruzando ese límite no es válido en Next.js App Router) ────────── */
+
+.navbar-link {
+  color: rgba(245, 243, 238, 0.65);
+}
+
+.navbar-link:hover {
+  color: #f5f3ee;
 }
 
 /* ── Utilities ──────────────────────────────────────────────────────── */

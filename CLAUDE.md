@@ -52,6 +52,7 @@ Ya pasó que el repo se desconectó de Vercel (Settings → Git → Connected Gi
 
 ## Detalles de diseño (UI)
 - Fondo de pantallas tipo login/registro: `linear-gradient(135deg, #F5F3EE 0%, #DDD9D0 50%, #C4BFB4 100%)` — reusar este mismo degradado en pantallas nuevas del mismo estilo, no inventar uno distinto.
+- La landing (`app/page.tsx`) es oscura de punta a punta (`#0D0C14`/`#100E18` alternados por sección) y reusa los mismos *valores* de superficie que el modo oscuro del dashboard (`rgba(255,255,255,0.05)` / `rgba(255,255,255,0.08)`, ver `--card-bg`/`--card-border` en `.dark` de `app/globals.css`) — pero **a propósito no usa la clase `.dark`** ni depende del toggle de tema del dashboard. Son dos mecanismos separados: el dashboard tiene modo oscuro *togglable* por el usuario (persistido en `localStorage`, aplicado a `<html>` solo dentro de `/dashboard` vía el script anti-flash de `app/layout.tsx`); la landing es oscura *siempre*, sin toggle, sin depender de esa lógica. No fusionar ambos sistemas en el futuro — si la landing necesita más valores de color, agregarlos explícitos en `app/page.tsx`/`app/globals.css`, no extender el alcance de `.dark`.
 
 ## Idioma
 Toda la UI de cara al usuario está en español (Argentina). Mensajes de commit y comentarios de código pueden ir en inglés o español indistintamente (ya mezclados en el historial).

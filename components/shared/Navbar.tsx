@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
 import { createClient } from "@/lib/supabase/client";
@@ -52,7 +52,6 @@ const studentLinks: NavLink[] = [
 
 export function Navbar({ profile, unreadCount = 0, unreadMessages = 0, notifications = [] }: NavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
   const isTrainer = profile.role === "trainer";
   const mobileLinks = isTrainer ? trainerMobileLinks : studentLinks;
@@ -67,8 +66,13 @@ export function Navbar({ profile, unreadCount = 0, unreadMessages = 0, notificat
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    // Full page reload (not router.push): the anti-flash theme script in
+    // app/layout.tsx only runs on document load, not on client-side SPA
+    // navigation. Without this, the `dark` class stays stuck from the
+    // dashboard on /login, and since LoginForm's Input/Button use dark:
+    // text-white against the login card's fixed white background, the
+    // email/password fields render invisible (white on white).
+    window.location.href = "/login";
   }
 
   return (

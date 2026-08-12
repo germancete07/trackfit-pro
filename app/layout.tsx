@@ -36,12 +36,28 @@ export const viewport: Viewport = {
 // Anti-flash script: applied before first paint to avoid white flash in dark mode.
 // Dark mode only applies inside the dashboard — public pages (landing, login,
 // register) are always light, so we never add the `dark` class outside /dashboard.
+//
+// Sin preferencia guardada (stored === null, nunca tocó Configuración) el
+// dashboard arranca oscuro directo, sin consultar el SO — mismo criterio que
+// la landing. 'system' guardado sí es una elección explícita (el usuario la
+// eligió a propósito en Configuración) y se sigue resolviendo vía matchMedia.
+// La causa raíz de por qué las cuentas nunca llegaban a este caso null ya se
+// resolvió en supabase/migration_v38.sql (DEFAULT de columna); esto queda
+// como defensa de todos modos, sin costo.
 const themeScript = `
 try {
   var isDashboard = window.location.pathname.indexOf('/dashboard') === 0;
   var stored = localStorage.getItem('tf-theme');
-  var theme = stored || 'system';
-  var wantsDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var wantsDark;
+  if (stored === 'light') {
+    wantsDark = false;
+  } else if (stored === 'dark') {
+    wantsDark = true;
+  } else if (stored === 'system') {
+    wantsDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } else {
+    wantsDark = true;
+  }
   if (isDashboard && wantsDark) {
     document.documentElement.classList.add('dark');
   } else {

@@ -166,13 +166,13 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
   }
 
   return (
-    <Card padding="md" className="flex flex-col gap-4 border-brand-200 bg-brand-50/30">
+    <Card padding="md" className="flex flex-col gap-4 border-brand-200 dark:border-brand-500/30 bg-brand-50/30 dark:bg-brand-500/10">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-1">
             <span className="h-2 w-2 rounded-full bg-green-500 flex-shrink-0 animate-pulse" />
-            <span className="text-xs font-semibold text-green-700">Rutina activa</span>
+            <span className="text-xs font-semibold text-green-700 dark:text-green-400">Rutina activa</span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-base font-black text-gray-900">{routineName}</p>
@@ -222,14 +222,14 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex gap-1 flex-wrap">
             {sortedDays.map(d => (
-              <span key={d} className="text-xs bg-brand-100 text-brand-700 font-semibold px-2 py-0.5 rounded-full">
+              <span key={d} className="text-xs bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-semibold px-2 py-0.5 rounded-full">
                 {DAY_LABELS[d]}
               </span>
             ))}
           </div>
           <button
             onClick={openEditDays}
-            className="text-xs text-brand-500 hover:text-brand-700 font-semibold hover:underline flex-shrink-0"
+            className="text-xs text-brand-500 dark:text-brand-300 hover:text-brand-700 dark:hover:text-brand-200 font-semibold hover:underline flex-shrink-0"
           >
             Editar días
           </button>
@@ -237,7 +237,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
 
         {/* Edit days modal (inline) */}
         {showEditDays && (
-          <div className="bg-white dark:bg-[#2A2A40] border border-brand-100 dark:border-brand-500/20 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+          <div data-elevated="true" className="bg-white border border-brand-100 dark:border-brand-500/20 rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
             <p className="text-xs font-bold text-gray-700 dark:text-white/80">Seleccioná los nuevos días de entrenamiento</p>
             <div className="flex gap-1.5 flex-wrap">
               {ALL_DAYS.map(({ value, label }) => (
@@ -278,7 +278,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
 
       {/* Routine days breakdown */}
       {sortedRoutineDays.length > 0 && (
-        <div className="flex flex-col gap-1.5 bg-white/60 rounded-2xl p-3 border border-brand-100">
+        <div className="flex flex-col gap-1.5 bg-white/60 dark:bg-white/5 rounded-2xl p-3 border border-brand-100 dark:border-brand-500/20">
           <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-0.5">Estructura de la rutina</p>
           {sortedRoutineDays.map((day) => {
             const exs = day.template_exercises ?? [];
@@ -311,7 +311,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
           {assignment.template_id && (
             <Link
               href={`/dashboard/templates/${assignment.template_id}/edit`}
-              className="mt-1 text-xs text-brand-500 font-semibold hover:underline self-start"
+              className="mt-1 text-xs text-brand-500 dark:text-brand-300 font-semibold hover:underline self-start"
             >
               Ver rutina completa →
             </Link>
@@ -341,7 +341,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
           variant="ghost" size="sm"
           loading={regenerating}
           onClick={handleRegenerate}
-          className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 flex items-center gap-1.5"
+          className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 flex items-center gap-1.5"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -352,7 +352,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
           variant="ghost" size="sm"
           loading={cleaning}
           onClick={handleCleanDuplicates}
-          className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 flex items-center gap-1.5"
+          className="text-blue-500 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-500/10 flex items-center gap-1.5"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -363,7 +363,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
           variant="ghost" size="sm"
           loading={cancelling}
           onClick={handleCancel}
-          className="text-red-400 hover:text-red-600 hover:bg-red-50"
+          className="text-red-400 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10"
         >
           Cancelar asignación
         </Button>

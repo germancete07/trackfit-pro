@@ -58,7 +58,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       .limit(15),
   ]);
 
-  const defaultTheme = (profile.theme_preference ?? "system") as "light" | "dark" | "system";
+  const defaultTheme = (profile.theme_preference ?? "dark") as "light" | "dark" | "system";
 
   return (
     <ThemeProvider defaultTheme={defaultTheme} userId={user.id}>

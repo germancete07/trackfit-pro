@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/shared/ToastProvider";
 import { createTemplateAction, updateTemplateAction, type DayDraft } from "@/app/dashboard/templates/actions";
 import { ExerciseLibraryPicker, type PickedExercise } from "@/components/trainer/ExerciseLibraryPicker";
+import { useTheme } from "@/components/shared/ThemeProvider";
 import { cn } from "@/lib/utils";
 import {
   parseRepsText, formatTargetsToReps, isValidTargetRep,
@@ -43,9 +44,19 @@ const DRAFT_KEY = "tf-new-template-draft-v2";
 const GROUP_COLORS: Record<string, string> = {
   A: "#3b82f6", B: "#10b981", C: "#8b5cf6", D: "#f59e0b", E: "#ec4899",
 };
+// Versión más clara para dark mode — calculada con contraste real (luminancia relativa +
+// fórmula WCAG) contra el fondo oscuro de la app: los tonos 500 originales (A, C, E)
+// bajan de 4.5:1, algunos hasta 3.67:1 (C) — se reemplazan por su equivalente Tailwind
+// 400, que sube A a 6.12:1, C a 5.71:1, E a 5.87:1. B y D ya pasaban en 500, pero se
+// suben igual a 400 para mantener coherencia de paleta (todas "brillantes" en dark).
+const GROUP_COLORS_DARK: Record<string, string> = {
+  A: "#60a5fa", B: "#34d399", C: "#a78bfa", D: "#fbbf24", E: "#f472b6",
+};
 const GROUP_LETTERS = ["A", "B", "C", "D", "E"];
 
-function getGroupColor(grp: string): string { return GROUP_COLORS[grp] ?? "#6b7280"; }
+function getGroupColor(grp: string, isDark?: boolean): string {
+  return (isDark ? GROUP_COLORS_DARK[grp] : GROUP_COLORS[grp]) ?? "#6b7280";
+}
 
 function groupLabel(exercises: ExWithId[], i: number): string {
   const grp = exercises[i].superset_group;
@@ -101,8 +112,8 @@ function mapTemplateExercises(exs: TemplateExercise[], idCounter: { current: num
 
 // ── BlockHeader ───────────────────────────────────────────────────────────────
 
-function BlockHeader({ group, count }: { group: string; count: number }) {
-  const color = getGroupColor(group);
+function BlockHeader({ group, count, isDark }: { group: string; count: number; isDark: boolean }) {
+  const color = getGroupColor(group, isDark);
   return (
     <div className="flex items-center gap-2 px-1 pt-3 pb-0.5">
       <div className="h-2 w-2 rounded-full flex-shrink-0" style={{ background: color }} />
@@ -117,7 +128,7 @@ function BlockHeader({ group, count }: { group: string; count: number }) {
 function NoBlockHeader() {
   return (
     <div className="flex items-center gap-2 px-1 pt-3 pb-0.5">
-      <div className="h-2 w-2 rounded-full flex-shrink-0 bg-gray-300" />
+      <div className="h-2 w-2 rounded-full flex-shrink-0 bg-gray-300 dark:bg-white/20" />
       <span className="text-xs font-semibold text-gray-400">Sin bloque</span>
       <div className="flex-1 h-px bg-gray-100" />
     </div>
@@ -174,6 +185,7 @@ function RepsChips({ sets, targetReps, onChange }: RepsChipsProps) {
               inputMode="numeric"
               value={local[i] ?? ""}
               placeholder="—"
+              data-invalid={invalid ? "true" : undefined}
               onChange={e => {
                 const v = e.target.value;
                 setLocal(prev => prev.map((x, idx) => idx === i ? v : x));
@@ -241,6 +253,7 @@ function TimeChips({ sets, targetSeconds, onChange }: TimeChipsProps) {
               inputMode="numeric"
               value={local[i] ?? ""}
               placeholder="—"
+              data-invalid={invalid ? "true" : undefined}
               onChange={e => {
                 const v = e.target.value;
                 setLocal(prev => prev.map((x, idx) => idx === i ? v : x));
@@ -263,8 +276,8 @@ function TimeChips({ sets, targetSeconds, onChange }: TimeChipsProps) {
 
 // ── JoinBlockPrompt ───────────────────────────────────────────────────────────
 
-function JoinBlockPrompt({ block, onConfirm, onDismiss }: { block: string; onConfirm: () => void; onDismiss: () => void; }) {
-  const color = getGroupColor(block);
+function JoinBlockPrompt({ block, onConfirm, onDismiss, isDark }: { block: string; onConfirm: () => void; onDismiss: () => void; isDark: boolean; }) {
+  const color = getGroupColor(block, isDark);
   return (
     <div className="rounded-2xl px-4 py-3 flex items-center gap-3" style={{ background: color + "12", border: `0.5px solid ${color}40` }}>
       <div className="min-w-0 flex-1">
@@ -272,7 +285,7 @@ function JoinBlockPrompt({ block, onConfirm, onDismiss }: { block: string; onCon
         <p className="text-xs mt-0.5" style={{ color: color + "bb" }}>¿Querés unirlo a este bloque?</p>
       </div>
       <div className="flex gap-2 flex-shrink-0">
-        <button type="button" onClick={onDismiss} className="text-xs font-semibold text-gray-500 hover:text-gray-700 px-2 py-1">No</button>
+        <button type="button" onClick={onDismiss} className="text-xs font-semibold text-gray-500 hover:text-gray-700 dark:hover:text-white/80 px-2 py-1">No</button>
         <button type="button" onClick={onConfirm} className="text-xs font-bold px-3 py-1.5 rounded-xl text-white" style={{ background: color }}>
           Unir al {block}
         </button>
@@ -290,6 +303,7 @@ interface ExerciseRowProps {
   isExpanded: boolean;
   isDragging: boolean;
   isOver: boolean;
+  isDark: boolean;
   groupColor: string | null;
   groupCount: number;
   label: string;
@@ -312,7 +326,7 @@ interface ExerciseRowProps {
 }
 
 const ExerciseRow = React.memo(function ExerciseRow({
-  ex, index, totalCount, isExpanded, isDragging, isOver,
+  ex, index, totalCount, isExpanded, isDragging, isOver, isDark,
   groupColor, groupCount, label, canMoveUp, canMoveDown,
   onToggleExpand, onUpdateField, onUpdateReps, onUpdateTime, onUpdateMode, onUpdateBlock, onRemove,
   onMoveUp, onMoveDown, onDragStart, onDragEnter, onDragOver, onDrop, onDragEnd,
@@ -339,18 +353,18 @@ const ExerciseRow = React.memo(function ExerciseRow({
       className={cn(
         "rounded-2xl border bg-white transition-all duration-150",
         isDragging && "opacity-40 shadow-lg",
-        isOver && "border-brand-400 ring-2 ring-brand-100 shadow-sm",
-        !isOver && !isDragging && (isExpanded ? "border-brand-200 shadow-sm" : "border-gray-200")
+        isOver && "border-brand-400 ring-2 ring-brand-100 dark:border-brand-400 dark:ring-brand-500/20 shadow-sm",
+        !isOver && !isDragging && (isExpanded ? "border-brand-200 dark:border-brand-500/40 shadow-sm" : "border-gray-200")
       )}
     >
       <div className="flex items-center gap-1.5 px-3 py-2.5">
         <div className="flex flex-col gap-px flex-shrink-0 sm:hidden -ml-0.5 mr-0.5">
           <button type="button" onClick={() => onMoveUp(id)} disabled={!canMoveUp}
-            className="h-5 w-5 flex items-center justify-center rounded text-gray-300 hover:text-gray-600 disabled:opacity-20 transition-colors" aria-label="Subir">
+            className="h-5 w-5 flex items-center justify-center rounded text-gray-300 hover:text-gray-600 dark:hover:text-white/70 disabled:opacity-20 transition-colors" aria-label="Subir">
             <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clipRule="evenodd" /></svg>
           </button>
           <button type="button" onClick={() => onMoveDown(id)} disabled={!canMoveDown}
-            className="h-5 w-5 flex items-center justify-center rounded text-gray-300 hover:text-gray-600 disabled:opacity-20 transition-colors" aria-label="Bajar">
+            className="h-5 w-5 flex items-center justify-center rounded text-gray-300 hover:text-gray-600 dark:hover:text-white/70 disabled:opacity-20 transition-colors" aria-label="Bajar">
             <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
           </button>
         </div>
@@ -360,7 +374,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
           onDragStart={e => onDragStart(e, index)}
           onDragEnd={onDragEnd}
           style={{ touchAction: "none" }}
-          className="hidden sm:flex flex-shrink-0 cursor-grab active:cursor-grabbing p-1.5 -ml-1 text-gray-300 hover:text-gray-500 transition-colors"
+          className="hidden sm:flex flex-shrink-0 cursor-grab active:cursor-grabbing p-1.5 -ml-1 text-gray-300 hover:text-gray-500 dark:hover:text-white/60 transition-colors"
           title="Arrastrar para reordenar"
         >
           <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -385,7 +399,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
         </button>
 
         <button type="button" onClick={() => onToggleExpand(id)}
-          className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-50 transition-colors" aria-label={isExpanded ? "Colapsar" : "Expandir"}>
+          className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-50 dark:hover:text-white/70 dark:hover:bg-white/5 transition-colors" aria-label={isExpanded ? "Colapsar" : "Expandir"}>
           <svg className={cn("h-4 w-4 transition-transform duration-200", isExpanded && "rotate-180")} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
           </svg>
@@ -393,7 +407,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
 
         {totalCount > 1 && (
           <button type="button" onClick={() => { if (confirm(`¿Eliminar "${ex.name || "este ejercicio"}"?`)) onRemove(id); }}
-            className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors" aria-label="Eliminar ejercicio">
+            className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 dark:hover:text-red-400 transition-colors" aria-label="Eliminar ejercicio">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -402,7 +416,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
       </div>
 
       {isExpanded && (
-        <div className="px-4 pb-4 pt-2 flex flex-col gap-3 border-t border-gray-100">
+        <div className="px-4 pb-4 pt-2 flex flex-col gap-3 border-t border-gray-100 animate-card-in">
           <div className="flex items-center gap-2 py-0.5">
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide flex-shrink-0">Ejercicio</span>
             <span className="text-sm font-semibold text-gray-900 flex-1 truncate">{ex.name || "Sin nombre"}</span>
@@ -453,15 +467,15 @@ const ExerciseRow = React.memo(function ExerciseRow({
                 onChange={next => onUpdateReps(id, formatTargetsToReps(next), next)}
               />
               {ex.target_reps.length !== ex.sets && (
-                <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
+                <div className="rounded-xl px-3 py-2 flex items-center gap-2 bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
                   <span className="text-sm flex-shrink-0">⚠️</span>
-                  <p className="text-xs font-medium text-amber-700">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de reps tiene {ex.target_reps.length} valor{ex.target_reps.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
                   </p>
                 </div>
               )}
               {ex.target_reps.some(v => !isValidTargetRep(v)) && (
-                <p className="text-xs font-medium text-red-500">Las reps objetivo deben estar entre 6 y 20.</p>
+                <p className="text-xs font-medium text-red-500 dark:text-red-400">Las reps objetivo deben estar entre 6 y 20.</p>
               )}
             </div>
           ) : (
@@ -473,15 +487,15 @@ const ExerciseRow = React.memo(function ExerciseRow({
                 onChange={next => onUpdateTime(id, formatTargetsToSecondsText(next), next)}
               />
               {ex.target_seconds.length !== ex.sets && (
-                <div className="rounded-xl px-3 py-2 flex items-center gap-2" style={{ background: "rgba(217,119,6,0.08)", border: "0.5px solid rgba(217,119,6,0.3)" }}>
+                <div className="rounded-xl px-3 py-2 flex items-center gap-2 bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
                   <span className="text-sm flex-shrink-0">⚠️</span>
-                  <p className="text-xs font-medium text-amber-700">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de tiempo tiene {ex.target_seconds.length} valor{ex.target_seconds.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
                   </p>
                 </div>
               )}
               {ex.target_seconds.some(v => !isValidTargetSeconds(v)) && (
-                <p className="text-xs font-medium text-red-500">El tiempo objetivo debe estar entre 5 y 60 segundos.</p>
+                <p className="text-xs font-medium text-red-500 dark:text-red-400">El tiempo objetivo debe estar entre 5 y 60 segundos.</p>
               )}
             </div>
           )}
@@ -496,7 +510,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
               </button>
               {GROUP_LETTERS.map(letter => {
                 const active = ex.superset_group === letter;
-                const c = getGroupColor(letter);
+                const c = getGroupColor(letter, isDark);
                 return (
                   <button key={letter} type="button" onClick={() => onUpdateBlock(id, letter)}
                     className="text-xs font-black px-3 py-1.5 rounded-full border transition-all min-w-[2.5rem]"
@@ -536,6 +550,8 @@ interface Props {
 
 export function TemplateForm({ template, defaultCategoryId }: Props) {
   const { showToast } = useToast();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const router = useRouter();
   const isEdit = !!template;
 
@@ -590,6 +606,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const errorRef = useRef<HTMLDivElement>(null);
   const [showPicker, setShowPicker] = useState(false);
 
   const [dragId, setDragId] = useState<number | null>(null);
@@ -654,6 +671,17 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
       }
     };
   }, [isEdit]);
+
+  // El banner de error vive arriba del todo del formulario, pero el submit está al
+  // final de un formulario que puede ser largo — sin este scroll, un error de
+  // validación no llega a verse en pantallas chicas (se reportó como "el botón no
+  // hace nada" en Android/Chrome; en realidad sí corría, el error quedaba fuera de vista).
+  // "instant", no "smooth": el usuario necesita ver el error ya, no una transición.
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
+    }
+  }, [error]);
 
   function restoreDraft() {
     try {
@@ -946,24 +974,29 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
   let seenFirstNoBlock = false;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 pb-6">
+    // --accent: local a este formulario, no se toca el --accent de la landing (scoped al
+    // <div> raíz de app/page.tsx) ni se sube a :root/.dark de globals.css. .btn-glow-hover
+    // lee var(--accent) para el color del glow — sin esto, el submit tendría lift/brightness
+    // en hover pero sin el glow violeta.
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 pb-6" style={{ ["--accent" as any]: "#8B7FFF" }}>
       {/* Draft banner */}
       {hasDraft && (
-        <div className="rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
-          style={{ background: "rgba(83,74,183,0.07)", border: "0.5px solid rgba(83,74,183,0.25)" }}>
+        <div className="rounded-2xl px-4 py-3 flex items-center justify-between gap-3 bg-brand-500/[7%] dark:bg-brand-500/10 border border-brand-500/25 dark:border-brand-500/30">
           <div className="min-w-0">
-            <p className="text-sm font-bold" style={{ color: "#534AB7" }}>💾 Tenés un borrador guardado</p>
+            {/* #534AB7 (brand-500) sobre el fondo oscuro de la app da 2.24:1, falla WCAG AA
+                (calculado con luminancia relativa real) — dark:text-brand-300 sube a 4.74:1. */}
+            <p className="text-sm font-bold text-brand-500 dark:text-brand-300">💾 Tenés un borrador guardado</p>
             <p className="text-xs text-gray-500 mt-0.5">¿Querés recuperarlo?</p>
           </div>
           <div className="flex gap-2 flex-shrink-0">
-            <button type="button" onClick={discardDraft} className="text-xs font-semibold text-gray-400 hover:text-gray-600 px-2 py-1">Descartar</button>
+            <button type="button" onClick={discardDraft} className="text-xs font-semibold text-gray-400 hover:text-gray-600 dark:hover:text-white/70 px-2 py-1">Descartar</button>
             <button type="button" onClick={restoreDraft} className="text-xs font-bold px-3 py-1.5 rounded-xl text-white" style={{ background: "linear-gradient(135deg, #534AB7, #4239A3)" }}>Recuperar</button>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">{error}</div>
+        <div ref={errorRef} className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-600 dark:text-red-400">{error}</div>
       )}
 
       {/* Routine info */}
@@ -1010,7 +1043,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
                   days.length > 1 ? "rounded-r-none" : "rounded-xl",
                   activeDayKey === day._key
                     ? "bg-brand-600 text-white shadow-sm"
-                    : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                    : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:hover:bg-white/15"
                 )}
               >
                 {day.name || `Día ${day.day_number}`}
@@ -1035,7 +1068,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
           <button
             type="button"
             onClick={addDay}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-50 text-gray-400 hover:bg-brand-50 hover:text-brand-600 border border-dashed border-gray-200 flex-shrink-0 transition-all"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-50 text-gray-400 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/10 dark:hover:text-brand-300 border border-dashed border-gray-200 flex-shrink-0 transition-all"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -1076,18 +1109,18 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
 
           const isDragging = dragId === ex._id;
           const isOver = dropTargetIdx === i && dragId !== null;
-          const groupColor = currentGroup ? getGroupColor(currentGroup) : null;
+          const groupColor = currentGroup ? getGroupColor(currentGroup, isDark) : null;
           const cnt = currentGroup ? countInGroup(exercises, currentGroup) : 0;
           const lbl = groupLabel(exercises, i);
 
           return (
             <React.Fragment key={ex._id}>
-              {showBlockHeader && <BlockHeader group={currentGroup!} count={countInGroup(exercises, currentGroup!)} />}
+              {showBlockHeader && <BlockHeader group={currentGroup!} count={countInGroup(exercises, currentGroup!)} isDark={isDark} />}
               {showNoBlockHeader && <NoBlockHeader />}
               <ExerciseRow
                 ex={ex} index={i} totalCount={exercises.length}
                 isExpanded={expandedId === ex._id}
-                isDragging={isDragging} isOver={isOver}
+                isDragging={isDragging} isOver={isOver} isDark={isDark}
                 groupColor={groupColor} groupCount={cnt} label={lbl}
                 canMoveUp={i > 0} canMoveDown={i < exercises.length - 1}
                 onToggleExpand={toggleExpand} onUpdateField={onUpdateField} onUpdateReps={onUpdateReps}
@@ -1106,13 +1139,19 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
             block={joinPrompt.block}
             onConfirm={() => { onUpdateBlock(joinPrompt.id, joinPrompt.block); setJoinPrompt(null); }}
             onDismiss={() => setJoinPrompt(null)}
+            isDark={isDark}
           />
         )}
 
+        {/* Deliberadamente más chico y angosto que el submit de abajo (h-11 vs. h-12,
+            w-fit vs. full-width, sin glow) — antes casi competía en tamaño con la acción
+            principal, lo que causó la confusión real reportada en la demo. h-11 (44px) en
+            vez de h-10 (40px): por debajo de eso no cumple el mínimo de área táctil
+            recomendado para mobile. */}
         <button
           type="button"
           onClick={() => setShowPicker(true)}
-          className="flex items-center justify-center gap-2 h-12 rounded-2xl border-2 border-dashed border-gray-200 text-sm font-semibold text-gray-400 hover:border-brand-300 hover:text-brand-500 hover:bg-brand-50/30 transition-all"
+          className="self-center w-fit flex items-center justify-center gap-2 h-11 px-5 rounded-2xl border-2 border-dashed border-gray-200 text-sm font-semibold text-gray-400 hover:border-brand-300 hover:text-brand-500 hover:bg-brand-50/30 dark:hover:bg-brand-500/10 dark:hover:text-brand-300 transition-all"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -1121,7 +1160,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         </button>
       </div>
 
-      <Button type="submit" size="lg" loading={loading} className="w-full">
+      <Button type="submit" size="lg" loading={loading} className="w-full btn-glow-hover">
         {isEdit ? "Guardar cambios" : "Crear rutina"}
       </Button>
     </form>

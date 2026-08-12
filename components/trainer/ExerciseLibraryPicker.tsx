@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal } from "@/components/ui/Modal";
+import { useTheme } from "@/components/shared/ThemeProvider";
 import type { ExerciseLibraryItem } from "@/lib/types";
 import { CATEGORIES, getCategoryInfo } from "@/lib/exerciseCategories";
 
@@ -22,6 +23,8 @@ interface Props {
 }
 
 export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [exercises, setExercises] = useState<ExerciseLibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState<string | null>(null);
@@ -113,16 +116,17 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
             style={{
               padding: 6,
               border: "none",
-              background: "rgba(0,0,0,0.06)",
+              background: "var(--surface-input)",
               borderRadius: 10,
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               order: -1,
               marginRight: 4,
+              color: "var(--text-secondary)",
             }}
           >
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#6b7280" strokeWidth={2.5}>
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
           </button>
@@ -135,7 +139,7 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
               href="/dashboard/library"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ fontSize: 13, fontWeight: 600, color: "#9ca3af", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}
+              style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}
             >
               <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -150,7 +154,7 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
       <div style={{ padding: "12px 16px 8px", position: "sticky", top: 0, backgroundColor: "var(--surface-elevated, #fff)", zIndex: 1 }}>
         <div style={{ position: "relative" }}>
           <svg
-            style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 16, height: 16, color: "#9ca3af", pointerEvents: "none" }}
+            style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 16, height: 16, color: "var(--text-secondary)", pointerEvents: "none" }}
             fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -176,15 +180,15 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
       {/* Content */}
       <div style={{ padding: "8px 12px 4px" }}>
         {loading ? (
-          <p style={{ textAlign: "center", fontSize: 14, color: "#9ca3af", padding: "32px 0" }}>
+          <p style={{ textAlign: "center", fontSize: 14, color: "var(--text-secondary)", padding: "32px 0" }}>
             Cargando biblioteca...
           </p>
         ) : isSearching ? (
           displayed.length === 0 ? (
             <div style={{ textAlign: "center", padding: "32px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-              <p style={{ fontSize: 14, color: "#9ca3af", margin: 0 }}>Sin resultados para &quot;{search}&quot;</p>
+              <p style={{ fontSize: 14, color: "var(--text-secondary)", margin: 0 }}>Sin resultados para &quot;{search}&quot;</p>
               <a href="/dashboard/library" target="_blank" rel="noopener noreferrer"
-                style={{ fontSize: 14, fontWeight: 600, color: "#534AB7", textDecoration: "none" }}>
+                style={{ fontSize: 14, fontWeight: 600, color: isDark ? "#8884DE" : "#534AB7", textDecoration: "none" }}>
                 + Crear en biblioteca
               </a>
             </div>
@@ -235,7 +239,7 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
           </div>
         ) : (
           displayed.length === 0 ? (
-            <p style={{ textAlign: "center", fontSize: 14, color: "#9ca3af", padding: "32px 0" }}>
+            <p style={{ textAlign: "center", fontSize: 14, color: "var(--text-secondary)", padding: "32px 0" }}>
               Sin ejercicios en esta categoría.
             </p>
           ) : (

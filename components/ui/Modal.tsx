@@ -74,7 +74,7 @@ export function Modal({
         }
         .tf-modal-header-${zIndex} {
           padding: 16px 20px;
-          border-bottom: 1px solid rgba(0,0,0,0.07);
+          border-bottom: 1px solid var(--surface-elevated-border);
           flex-shrink: 0;
           position: sticky;
           top: 0;
@@ -91,7 +91,7 @@ export function Modal({
         }
         .tf-modal-footer-${zIndex} {
           padding: 12px 20px;
-          border-top: 1px solid rgba(0,0,0,0.07);
+          border-top: 1px solid var(--surface-elevated-border);
           flex-shrink: 0;
           border-radius: 0 0 16px 16px;
         }
@@ -127,12 +127,12 @@ export function Modal({
             >
               <div style={{ flex: 1, minWidth: 0 }}>
                 {title && (
-                  <p style={{ margin: 0, fontWeight: 800, fontSize: 16, color: "#111827", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <p style={{ margin: 0, fontWeight: 800, fontSize: 16, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {title}
                   </p>
                 )}
                 {subtitle && (
-                  <p style={{ margin: 0, fontSize: 12, color: "#6b7280", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {subtitle}
                   </p>
                 )}
@@ -145,8 +145,8 @@ export function Modal({
                   onClick={onClose}
                   style={{
                     flexShrink: 0, height: 32, width: 32, borderRadius: 9999,
-                    border: "none", background: "rgba(0,0,0,0.06)", cursor: "pointer",
-                    display: "flex", alignItems: "center", justifyContent: "center", color: "#6b7280",
+                    border: "none", background: "var(--surface-input)", cursor: "pointer",
+                    display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-secondary)",
                   }}
                 >
                   <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

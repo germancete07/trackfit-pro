@@ -142,6 +142,16 @@
   background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
+/* Mismo tipo de bug de especificidad que el de los chips inválidos de arriba (ver nota en
+   "Dark mode — inputs"): el panel "Editar días" de ActiveAssignmentCard.tsx quería un fondo
+   propio (#2A2A40) vía dark:bg-[#2A2A40], pero la regla ".dark .bg-white" de arriba es igual
+   de específica y compite por orden de aparición — daba bien por una coincidencia de tono, no
+   porque el estilo escrito realmente ganara. [data-elevated="true"] añade especificidad para
+   que este selector gane siempre, sin depender de esa coincidencia. */
+.dark .bg-white[data-elevated="true"] {
+  background-color: #2A2A40 !important;
+}
+
 /* ── Dark mode — border overrides ───────────────────────────────────── */
 
 .dark .border-gray-100 { border-color: rgba(255, 255, 255, 0.06) !important; }
@@ -161,6 +171,19 @@
 .dark ::placeholder {
   color: var(--input-placeholder) !important;
   opacity: 1 !important;
+}
+
+/* Bug real encontrado en el rediseño del armador (TemplateForm.tsx): la regla
+   ".dark input {...} !important" de arriba es más específica que cualquier
+   className de Tailwind (border-red-400/text-red-500/bg-red-50), así que en dark
+   mode anulaba en silencio el estado "inválido" de los chips de reps/tiempo — el
+   trainer no podía ver qué valor estaba fuera de rango. Selector con la misma
+   cadena :not() + [data-invalid="true"] extra = estrictamente más específico que
+   la regla de arriba, gana sin depender del orden en el archivo. */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[data-invalid="true"] {
+  background-color: rgba(248, 113, 113, 0.12) !important;
+  color: #f87171 !important;
+  border-color: #f87171 !important;
 }
 
 /* ── Dark mode — modals/sheets ──────────────────────────────────────── */

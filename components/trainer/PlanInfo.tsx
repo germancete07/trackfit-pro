@@ -82,7 +82,7 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
             {subscribed && !onTrial && (
               <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                 style={{ background: "rgba(5,150,105,0.12)", color: "#059669" }}>
-                ✓ Activo
+                Activo
               </span>
             )}
             {!onTrial && !subscribed && plan !== "starter" && (
@@ -124,7 +124,7 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
       {onTrial && (
         <div className="rounded-xl px-4 py-3 text-sm"
           style={{ background: "rgba(245,158,11,0.08)", border: "0.5px solid rgba(245,158,11,0.2)" }}>
-          <p className="font-semibold text-amber-700">🕐 Prueba gratuita: {daysLeft} días restantes</p>
+          <p className="font-semibold text-amber-700">Prueba gratuita: {daysLeft} días restantes</p>
           <p className="text-xs text-amber-600 mt-0.5">
             Al vencer sin suscripción, quedás con un máximo de {FREE_TIER_LIMIT} alumnos activos.
             Suscribite para mantener el acceso completo.
@@ -136,7 +136,7 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
       {subscribed && !onTrial && expiryDays <= 5 && (
         <div className="rounded-xl px-4 py-3 text-sm"
           style={{ background: "rgba(239,68,68,0.08)", border: "0.5px solid rgba(239,68,68,0.2)" }}>
-          <p className="font-semibold text-red-700">⚠️ Tu suscripción vence en {expiryDays} días</p>
+          <p className="font-semibold text-red-700">Tu suscripción vence en {expiryDays} días</p>
           <p className="text-xs text-red-600 mt-0.5">Si MP procesa el cobro automáticamente se renueva sola.</p>
         </div>
       )}
@@ -147,7 +147,7 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
           { label: "Alumnos", value: onTrial ? "Ilimitados (trial)" : `Hasta ${planDef.maxStudents}` },
           { label: "Precio", value: `$ ${planDef.price.toLocaleString("es-AR")} ARS/mes` },
           { label: "Rutinas", value: "Ilimitadas" },
-          { label: "Chat + Videos", value: "✓ Incluido" },
+          { label: "Chat + Videos", value: "Incluido" },
         ].map((item) => (
           <div key={item.label} className="rounded-xl p-3" style={{ background: "rgba(0,0,0,0.03)" }}>
             <p className="text-xs text-gray-400">{item.label}</p>

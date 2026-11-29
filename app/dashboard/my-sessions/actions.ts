@@ -137,43 +137,7 @@ export async function rescheduleSessionAction(sessionId: string, newDate: string
 
 // ─── Personal Record actions ──────────────────────────────────────────────
 
-export async function getPrevMaxAction(exerciseName: string): Promise<number> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return 0;
-
-  // Get all session IDs for this student
-  const { data: sessions } = await supabase
-    .from("sessions")
-    .select("id")
-    .eq("student_id", user.id);
-
-  const sessionIds = sessions?.map(s => s.id) ?? [];
-  if (sessionIds.length === 0) return 0;
-
-  // Get all exercise IDs with this name in the student's sessions
-  const { data: exercises } = await supabase
-    .from("exercises")
-    .select("id")
-    .in("session_id", sessionIds)
-    .eq("name", exerciseName);
-
-  const exIds = exercises?.map(e => e.id) ?? [];
-  if (exIds.length === 0) return 0;
-
-  // Max weight logged for any of these exercises
-  const { data: logs } = await supabase
-    .from("exercise_logs")
-    .select("weight_kg")
-    .in("exercise_id", exIds)
-    .eq("student_id", user.id)
-    .order("weight_kg", { ascending: false })
-    .limit(1);
-
-  return logs?.[0]?.weight_kg ?? 0;
-}
-
-export async function notifyPRAction(exerciseName: string, weight: number): Promise<void> {
+export async function notifyPRAction(exerciseName: string, mark: string): Promise<void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
@@ -194,8 +158,8 @@ export async function notifyPRAction(exerciseName: string, weight: number): Prom
 
   const payload = Buffer.from(
     JSON.stringify({
-      title: "¡Nuevo récord personal! 🏆",
-      body: `¡Superaste tu récord en ${exerciseName}! Nuevo PR: ${weight} kg`,
+      title: "Nuevo récord personal",
+      body: `${exerciseName.slice(0, 80)}: ${mark.slice(0, 30)}`,
       url: "/dashboard/progress",
     }),
     "utf8"

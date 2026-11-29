@@ -1,93 +1,66 @@
 "use client";
 
-import { useTimer } from "./TimerContext";
+import { Check, Pause, Play, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/IconButton";
+import { useTimer } from "./TimerContext";
 
-const PRESETS = [
-  { label: "30s", seconds: 30 },
-  { label: "60s", seconds: 60 },
-  { label: "90s", seconds: 90 },
-  { label: "2m",  seconds: 120 },
-  { label: "3m",  seconds: 180 },
-];
-
-function fmt(s: number) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${m}:${sec.toString().padStart(2, "0")}`;
+function format(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** Barra de descanso, fija abajo y al alcance del pulgar. */
 export function TimerWidget() {
-  const { timer, start, pause, resume, dismiss } = useTimer();
+  const { timer, adjust, pause, resume, dismiss } = useTimer();
   if (!timer) return null;
 
-  const R = 28;
-  const circ = 2 * Math.PI * R;
-  const offset = circ * (1 - (timer.remaining / (timer.duration || 1)));
+  const progress = timer.duration > 0 ? timer.remaining / timer.duration : 0;
 
   return (
-    <div className="fixed bottom-28 right-4 z-50 md:bottom-10 md:right-6 flex flex-col items-center gap-2 pointer-events-auto">
-      {/* Ring */}
-      <div className={cn("relative", timer.done && "animate-bounce")}>
-        <svg width="72" height="72" className="-rotate-90">
-          <circle cx="36" cy="36" r={R} fill="none" stroke="#e5e7eb" strokeWidth="4" />
-          <circle
-            cx="36" cy="36" r={R}
-            fill="none" strokeWidth="4" strokeLinecap="round"
-            strokeDasharray={circ}
-            strokeDashoffset={offset}
-            stroke={timer.done ? "#22c55e" : "#534AB7"}
-            className="transition-all duration-1000 ease-linear"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={cn(
-            "text-sm font-black tabular-nums leading-none",
-            timer.done ? "text-green-500 text-base" : "text-gray-800"
-          )}>
-            {timer.done ? "✓" : fmt(timer.remaining)}
-          </span>
-        </div>
-      </div>
-
-      {/* Controls */}
-      <div className="bg-white/90 backdrop-blur-xl rounded-2xl px-3 py-2.5 shadow-xl shadow-black/10 border border-white/70 flex flex-col items-center gap-1.5 min-w-[120px]">
-        <p className={cn(
-          "text-[11px] font-bold",
-          timer.done ? "text-green-600" : "text-gray-500"
-        )}>
-          {timer.done ? "¡Listo para continuar!" : "Descanso"}
-        </p>
-
-        {/* Presets */}
-        <div className="flex gap-0.5 flex-wrap justify-center">
-          {PRESETS.map((p) => (
-            <button
-              key={p.seconds}
-              onClick={() => start(p.seconds)}
-              className="text-[10px] font-bold text-brand-500 hover:text-brand-700 hover:bg-brand-50 px-1.5 py-0.5 rounded-lg transition-colors"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Play/Pause + Close */}
-        <div className="flex gap-2 mt-0.5">
+    <div className="rest-timer fixed inset-x-3 z-[45] mx-auto max-w-md md:left-auto md:right-6 md:w-96">
+      <div
+        className={cn(
+          "overflow-hidden rounded-2xl border bg-surface-2 shadow-lg shadow-black/20",
+          timer.done ? "border-success" : "border-line-strong"
+        )}
+      >
+        <div className="flex items-center gap-1 py-1 pl-4 pr-1">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-ink-muted">{timer.done ? "Descanso terminado" : "Descanso"}</p>
+            {timer.done ? (
+              <p role="status" className="flex items-center gap-1.5 text-base font-bold text-success">
+                <Check className="h-4 w-4" aria-hidden /> A la próxima serie
+              </p>
+            ) : (
+              <p role="timer" className="text-xl font-bold tabular-nums leading-tight text-ink">
+                {format(timer.remaining)}
+              </p>
+            )}
+          </div>
           {!timer.done && (
-            <button
-              onClick={timer.running ? pause : resume}
-              className="text-[10px] text-gray-500 hover:text-gray-800 font-semibold"
-            >
-              {timer.running ? "Pausar" : "Reanudar"}
-            </button>
+            <>
+              <button type="button" onClick={() => adjust(-15)} aria-label="Restar 15 segundos"
+                className="h-11 min-w-11 rounded-xl px-2 text-sm font-semibold tabular-nums text-ink-muted hover:bg-ink/5 hover:text-ink">
+                −15
+              </button>
+              <button type="button" onClick={() => adjust(15)} aria-label="Sumar 15 segundos"
+                className="h-11 min-w-11 rounded-xl px-2 text-sm font-semibold tabular-nums text-ink-muted hover:bg-ink/5 hover:text-ink">
+                +15
+              </button>
+              <IconButton label={timer.running ? "Pausar descanso" : "Reanudar descanso"} onClick={timer.running ? pause : resume}>
+                {timer.running ? <Pause className="h-5 w-5" aria-hidden /> : <Play className="h-5 w-5" aria-hidden />}
+              </IconButton>
+            </>
           )}
-          <button
-            onClick={dismiss}
-            className="text-[10px] text-gray-400 hover:text-red-500 font-semibold"
-          >
-            Cerrar
-          </button>
+          <IconButton label={timer.done ? "Cerrar" : "Saltar descanso"} onClick={dismiss}>
+            <X className="h-5 w-5" aria-hidden />
+          </IconButton>
+        </div>
+        <div className="h-1 bg-ink/10" aria-hidden>
+          <div
+            className={cn("h-full origin-left transition-transform duration-300 ease-linear", timer.done ? "bg-success" : "bg-accent")}
+            style={{ transform: `scaleX(${timer.done ? 1 : progress})` }}
+          />
         </div>
       </div>
     </div>

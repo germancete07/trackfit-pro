@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
+import { Bell } from "lucide-react";
 import Link from "next/link";
+import { NotificationIcon } from "./NotificationIcon";
 import { cn } from "@/lib/utils";
 import {
   markNotificationReadAction,
@@ -10,16 +12,6 @@ import {
   clearReadNotificationsAction,
 } from "@/app/dashboard/notifications/actions";
 import type { Notification } from "@/lib/types";
-
-const ICONS: Record<Notification["type"], string> = {
-  session_logged: "💪",
-  correction_submitted: "🎥",
-  correction_reviewed: "✅",
-  assignment_completed: "🏁",
-  session_rescheduled: "📅",
-  message_received: "💬",
-  routine_assigned: "📋",
-};
 
 function notifUrl(type: Notification["type"], ref: string | null, role = "student"): string {
   switch (type) {
@@ -139,7 +131,7 @@ function NotifRow({
               : undefined,
           }}
         >
-          <span className="text-xl leading-none flex-shrink-0 mt-0.5">{ICONS[n.type]}</span>
+          <NotificationIcon type={n.type} />
           <div className="flex-1 min-w-0">
             <p className={cn(
               "text-sm leading-snug",
@@ -239,7 +231,7 @@ export function NotificationsView({
 
       {notifications.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <span className="text-5xl mb-4">🔔</span>
+          <Bell className="mb-3 h-9 w-9 text-ink-muted" aria-hidden />
           <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">Sin notificaciones</p>
           <p className="text-xs text-gray-400 mt-1">Acá van a aparecer tus novedades</p>
         </div>

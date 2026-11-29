@@ -55,7 +55,7 @@ export function PWAInstallBanner() {
   if (!show) return null;
 
   return (
-    <div className="pwa-install-banner fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-3 right-3 z-40 max-w-md mx-auto">
+    <div className="pwa-install-banner fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-3 right-3 z-40 max-w-md mx-auto">
       <div className="bg-[#1E1C2B] border border-white/10 text-white rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3">
         <div className="h-10 w-10 rounded-xl bg-[#6A5CF0] flex items-center justify-center flex-shrink-0">
           <Dumbbell className="h-5 w-5" aria-hidden />

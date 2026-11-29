@@ -1,271 +1,186 @@
 "use client";
 
-import { useState } from "react";
+import { Trophy } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
+import { LoadProgressTable } from "@/components/student/LoadProgressTable";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadProgressTable, type LoadPoint } from "@/components/student/LoadProgressTable";
+import { Stat } from "@/components/ui/Stat";
+import { Tabs } from "@/components/ui/Tabs";
+import { formatMark, formatNumber, type PersonalRecord, type RecordKind } from "@/lib/metrics";
+import type { ProgressData } from "@/lib/progressData";
+import { formatDate } from "@/lib/utils";
 
-interface PR {
-  exercise_name: string;
-  max_weight: number;
-  last_logged: string;
-  est_1rm: number;
-  muscle_group: string | null;
-}
+// recharts pesa ~100 kB: se baja solo al abrir esta vista
+const ChartSkeleton = () => <div className="skeleton h-[180px] w-full" aria-hidden />;
+const BarSeries = dynamic(() => import("@/components/progress/ProgressCharts").then(m => m.BarSeries), { ssr: false, loading: ChartSkeleton });
+const LineSeries = dynamic(() => import("@/components/progress/ProgressCharts").then(m => m.LineSeries), { ssr: false, loading: ChartSkeleton });
 
-interface WeeklyVol {
-  week: string;
-  volume: number;
-}
+const UNITS: Record<RecordKind, string> = { weight: "kg", reps: "reps", time: "s" };
+const RECORDS_SHOWN = 6;
 
-interface RpeTrend {
-  session_name: string;
-  date: string;
-  avg_rpe: number;
-}
+type View = "resumen" | "cargas";
 
-interface WeightPoint {
-  week: string;
-  max_weight: number;
-}
+export function ProgressView({ data }: { data: ProgressData }) {
+  const [view, setView] = useState<View>("resumen");
 
-interface ExerciseOption {
-  id: string;
-  name: string;
-}
-
-interface Props {
-  prs: PR[];
-  weeklyVolume: WeeklyVol[];
-  rpeTrend: RpeTrend[];
-  exercises: ExerciseOption[];
-  weightHistory: Record<string, WeightPoint[]>;
-  loadHistory?: Record<string, LoadPoint[]>;
-}
-
-function shortDate(s: string) {
-  const d = new Date(s);
-  return `${d.getDate()}/${d.getMonth() + 1}`;
-}
-
-function BarChart({ data, maxValue, color = "bg-brand-500" }: {
-  data: { label: string; value: number }[];
-  maxValue: number;
-  color?: string;
-}) {
-  if (data.length === 0) return <p className="text-xs text-gray-400">Sin datos suficientes.</p>;
-  return (
-    <div className="flex items-end gap-1.5 h-20">
-      {data.map((d, i) => (
-        <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-          <div
-            className={`w-full rounded-t-md ${color} transition-all`}
-            style={{ height: `${Math.max((d.value / (maxValue || 1)) * 68, 2)}px` }}
-            title={String(d.value)}
-          />
-          <span className="text-[9px] text-gray-400 truncate w-full text-center">{d.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function LineChart({ points, color = "#534AB7" }: { points: number[]; color?: string }) {
-  if (points.length < 2) return <p className="text-xs text-gray-400">Sin datos suficientes.</p>;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const range = max - min || 1;
-  const H = 64;
-  const W = 100;
-  const step = W / (points.length - 1);
-  const coords = points.map((v, i) => `${i * step},${H - ((v - min) / range) * (H - 6)}`).join(" ");
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full" style={{ height: H }}>
-      <polyline points={coords} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      {points.map((v, i) => (
-        <circle key={i} cx={i * step} cy={H - ((v - min) / range) * (H - 6)} r="3" fill={color} vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
-  );
-}
-
-function PRGroupedList({ prs }: { prs: PR[] }) {
-  const groups: Record<string, PR[]> = {};
-  for (const pr of prs) {
-    const key = pr.muscle_group ?? "Sin categoría";
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(pr);
+  if (data.trends.length === 0 && data.records.length === 0) {
+    return (
+      <Card padding="lg" className="flex flex-col items-center gap-2 py-12 text-center">
+        <Trophy className="h-8 w-8 text-ink-muted" aria-hidden />
+        <p className="font-semibold text-ink">Todavía no hay registros</p>
+        <p className="max-w-xs text-sm text-ink-muted">
+          El volumen, los récords y la constancia aparecen acá después del primer entrenamiento.
+        </p>
+      </Card>
+    );
   }
-  const sortedGroups = Object.entries(groups).sort(([a], [b]) => {
-    if (a === "Sin categoría") return 1;
-    if (b === "Sin categoría") return -1;
-    return a.localeCompare(b);
-  });
 
-  let globalIdx = 0;
   return (
-    <div className="flex flex-col gap-4">
-      {sortedGroups.map(([group, items]) => (
-        <div key={group}>
-          <p className="text-[10px] font-black uppercase tracking-wide text-gray-400 mb-2">{group}</p>
-          <div className="flex flex-col gap-2">
-            {items.map((pr) => {
-              const rank = globalIdx++;
-              return (
-                <div key={pr.exercise_name} className="flex items-center gap-2">
-                  <span className="text-xs font-black w-5 text-center leading-none">
-                    {rank === 0 ? "🥇" : rank === 1 ? "🥈" : rank === 2 ? "🥉" : <span className="text-gray-500">{rank + 1}</span>}
-                  </span>
-                  <p className="text-sm text-gray-800 flex-1 truncate font-medium">{pr.exercise_name}</p>
-                  <div className="flex flex-col items-end">
-                    <span className="text-sm font-black text-brand-600 leading-none">{pr.max_weight} kg</span>
-                    {pr.est_1rm > 0 && (
-                      <span className="text-[10px] text-gray-400 leading-none mt-0.5">
-                        ~{pr.est_1rm} kg 1RM*
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      <p className="text-[10px] text-gray-400 text-right">* 1RM estimado (Epley) — teórico</p>
-    </div>
+    <Tabs<View>
+      label="Vista de progreso"
+      tabs={[{ value: "resumen", label: "Resumen" }, { value: "cargas", label: "Cargas" }]}
+      value={view}
+      onChange={setView}
+    >
+      <div className="flex flex-col gap-4 pt-4">
+        {view === "resumen" ? <Summary data={data} /> : <Loads data={data} />}
+      </div>
+    </Tabs>
   );
 }
 
-export function ProgressView({ prs, weeklyVolume, rpeTrend, exercises, weightHistory, loadHistory }: Props) {
-  const [selectedExercise, setSelectedExercise] = useState(exercises[0]?.name ?? "");
-  const [view, setView] = useState<"tabla" | "graficos">("tabla");
-
-  const maxVol = Math.max(...weeklyVolume.map((w) => w.volume), 1);
-  const maxRpe = 10;
-
-  const weightPoints = weightHistory[selectedExercise] ?? [];
-  const hasLoadData = loadHistory && Object.keys(loadHistory).length > 0;
+function Summary({ data }: { data: ProgressData }) {
+  const current = data.volume[data.volume.length - 1]?.value ?? 0;
+  const previous = data.volume[data.volume.length - 2]?.value ?? 0;
+  const sessions = data.sessions[data.sessions.length - 1]?.value ?? 0;
+  const recordsInPeriod = data.records.filter(r => r.improved && r.date >= data.weeks[0]).length;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* View toggle */}
-      {hasLoadData && (
-        <div className="flex gap-1.5 p-1 bg-gray-100 dark:bg-white/10 rounded-xl w-fit">
-          {(["tabla", "graficos"] as const).map(v => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-                view === v
-                  ? "bg-white dark:bg-[#2A2A40] text-gray-900 dark:text-white shadow-sm"
-                  : "text-gray-500 dark:text-white/50 hover:text-gray-700 dark:hover:text-white/70"
-              }`}
-            >
-              {v === "tabla" ? "Tabla de cargas" : "Gráficos"}
-            </button>
-          ))}
+    <>
+      <Card className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+        <Stat label="Volumen esta semana" value={formatNumber(current)} unit="kg"
+          hint={previous > 0 ? `Anterior: ${formatNumber(previous)} kg` : undefined} />
+        <Stat label="Entrenamientos" value={sessions} hint="Esta semana" />
+        <Stat label="Constancia" value={data.streakWeeks} unit={data.streakWeeks === 1 ? "semana" : "semanas"} hint="Seguidas entrenando" />
+        <Stat label="Récords" value={recordsInPeriod} hint="Últimas 8 semanas" />
+      </Card>
+
+      <ChartCard title="Volumen semanal" note="Kilos × repeticiones de las series con peso."
+        rows={data.volume.map(p => [shortWeek(p.week), `${formatNumber(p.value)} kg`])}>
+        <BarSeries points={data.volume.map(p => ({ date: p.week, value: p.value }))} unit="kg" datePrefix="Semana del" highlightLast />
+      </ChartCard>
+
+      <ChartCard title="Entrenamientos por semana"
+        rows={data.sessions.map(p => [shortWeek(p.week), String(p.value)])}>
+        <BarSeries points={data.sessions.map(p => ({ date: p.week, value: p.value }))} unit="entrenamientos" datePrefix="Semana del" height={150} highlightLast />
+      </ChartCard>
+
+      <Records records={data.records} />
+
+      {data.rpe.length >= 2 && (
+        <ChartCard title="Esfuerzo por entrenamiento" note="RPE promedio de cada sesión, de 1 a 10."
+          rows={data.rpe.map(p => [shortWeek(p.date), formatNumber(p.value)])}>
+          <LineSeries points={data.rpe} unit="RPE" domain={[0, 10]} height={160} />
+        </ChartCard>
+      )}
+    </>
+  );
+}
+
+function Loads({ data }: { data: ProgressData }) {
+  const [selected, setSelected] = useState(data.trends[0]?.name ?? "");
+  const trend = data.trends.find(t => t.name === selected) ?? data.trends[0];
+  if (!trend) return <p className="py-8 text-center text-ink-muted">Sin registros en las últimas 8 semanas.</p>;
+
+  const first = trend.points[0].value;
+  const last = trend.points[trend.points.length - 1].value;
+  const diff = Math.round((last - first) * 10) / 10;
+
+  return (
+    <>
+      <Card className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+          Ejercicio
+          <select
+            value={trend.name}
+            onChange={e => setSelected(e.target.value)}
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-ink"
+          >
+            {data.trends.map(t => <option key={t.name} value={t.name}>{t.name}</option>)}
+          </select>
+        </label>
+        <div className="flex items-end justify-between gap-4">
+          <Stat label="Mejor marca semanal" value={formatNumber(last)} unit={UNITS[trend.kind]} />
+          {trend.points.length > 1 && (
+            <p className="text-sm tabular-nums text-ink-muted">
+              {diff === 0 ? "Sin cambios" : `${diff > 0 ? "+" : "−"}${formatNumber(Math.abs(diff))} ${UNITS[trend.kind]}`} en el período
+            </p>
+          )}
         </div>
-      )}
+        {trend.points.length > 1
+          ? <LineSeries points={trend.points.map(p => ({ date: p.week, value: p.value }))} unit={UNITS[trend.kind]} datePrefix="Semana del" />
+          : <p className="py-4 text-sm text-ink-muted">La evolución aparece cuando haya registros de al menos dos semanas.</p>}
+      </Card>
 
-      {/* Tabla de cargas */}
-      {view === "tabla" && hasLoadData && (
-        <Card padding="md">
-          <h2 className="text-sm font-bold text-gray-700 dark:text-white/80 mb-3">Progreso de cargas · últimas 6 semanas</h2>
-          <LoadProgressTable loadHistory={loadHistory!} />
-        </Card>
-      )}
+      <Card>
+        <h2 className="mb-3 text-base font-semibold text-ink">Mejor marca por semana</h2>
+        <LoadProgressTable trends={data.trends} weeks={data.weeks.slice(-6)} />
+      </Card>
+    </>
+  );
+}
 
-      {/* Gráficos view */}
-      {(view === "graficos" || !hasLoadData) && (
-        <>
-          {/* PRs grouped by muscle_group */}
-          <Card padding="md">
-            <h2 className="text-sm font-bold text-gray-700 mb-3">Récords personales</h2>
-            {prs.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-4 text-center">
-                <p className="text-3xl">🏋️</p>
-                <p className="text-sm font-bold text-gray-600">Sin récords todavía</p>
-                <p className="text-xs text-gray-400">Completá tu primera rutina y tus récords aparecerán acá.</p>
-              </div>
-            ) : (
-              <PRGroupedList prs={prs} />
-            )}
-          </Card>
+function Records({ records }: { records: PersonalRecord[] }) {
+  const [all, setAll] = useState(false);
+  const shown = useMemo(() => (all ? records : records.slice(0, RECORDS_SHOWN)), [all, records]);
+  if (records.length === 0) return null;
 
-          {/* Evolución de carga por ejercicio */}
-          <Card padding="md">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-sm font-bold text-gray-700">Evolucion de carga</h2>
-              {exercises.length > 0 && (
-                <select
-                  value={selectedExercise}
-                  onChange={(e) => setSelectedExercise(e.target.value)}
-                  className="text-xs font-semibold text-brand-600 bg-brand-50 border border-brand-100 rounded-lg px-2 py-1 outline-none max-w-[140px] truncate"
-                >
-                  {exercises.map((ex) => (
-                    <option key={ex.id} value={ex.name}>{ex.name}</option>
-                  ))}
-                </select>
-              )}
+  return (
+    <Card>
+      <h2 className="text-base font-semibold text-ink">Mejores marcas</h2>
+      <ul className="mt-2 divide-y divide-line">
+        {shown.map(r => (
+          <li key={r.exerciseName} className="flex items-center gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-ink">{r.exerciseName}</p>
+              <p className="text-xs tabular-nums text-ink-muted">
+                {formatDate(r.date + "T12:00:00")}{r.oneRepMax ? ` · 1RM est. ${formatNumber(r.oneRepMax)} kg` : ""}
+              </p>
             </div>
-            {exercises.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-2">Completá rutinas para ver tu evolución de carga.</p>
-            ) : weightPoints.length >= 2 ? (
-              <>
-                <LineChart points={weightPoints.map((p) => p.max_weight)} />
-                <div className="flex justify-between mt-1 text-[10px] text-gray-400">
-                  {weightPoints.map((p, i) => (
-                    <span key={i}>{shortDate(p.week)}</span>
-                  ))}
-                </div>
-                <div className="flex justify-between mt-1 text-[10px] font-semibold text-brand-600">
-                  <span>{weightPoints[0].max_weight} kg</span>
-                  <span className={weightPoints[weightPoints.length - 1].max_weight >= weightPoints[0].max_weight ? "text-green-600" : "text-red-400"}>
-                    {weightPoints[weightPoints.length - 1].max_weight} kg
-                  </span>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-gray-400">Se necesitan al menos 2 semanas de datos.</p>
-            )}
-          </Card>
-
-          {/* Volumen semanal */}
-          <Card padding="md">
-            <h2 className="text-sm font-bold text-gray-700 mb-3">Volumen semanal (kg)</h2>
-            <BarChart
-              data={weeklyVolume.map((w) => ({ label: shortDate(w.week), value: w.volume }))}
-              maxValue={maxVol}
-            />
-            {weeklyVolume.length > 0 && (
-              <div className="flex justify-between mt-1.5 text-[10px] text-gray-400">
-                <span>0 kg</span>
-                <span>{maxVol.toLocaleString()} kg</span>
-              </div>
-            )}
-          </Card>
-
-          {/* RPE promedio por sesión */}
-          <Card padding="md">
-            <h2 className="text-sm font-bold text-gray-700 mb-3">RPE promedio por sesion</h2>
-            {rpeTrend.length > 0 ? (
-              <>
-                <BarChart
-                  data={rpeTrend.slice(-12).map((r) => ({ label: shortDate(r.date), value: r.avg_rpe }))}
-                  maxValue={maxRpe}
-                  color="bg-amber-400"
-                />
-                <div className="flex justify-between mt-1.5 text-[10px] text-gray-400">
-                  <span>RPE 0</span>
-                  <span>RPE 10</span>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-gray-400">Sin datos de sesiones completas.</p>
-            )}
-          </Card>
-        </>
+            {r.improved && <Trophy className="h-4 w-4 flex-shrink-0 text-warning" aria-label="Récord superado" />}
+            <span className="flex-shrink-0 text-base font-bold tabular-nums text-ink">{formatMark(r)}</span>
+          </li>
+        ))}
+      </ul>
+      {records.length > RECORDS_SHOWN && (
+        <Button variant="ghost" className="mt-1 w-full" onClick={() => setAll(v => !v)}>
+          {all ? "Ver menos" : `Ver las ${records.length}`}
+        </Button>
       )}
-    </div>
+    </Card>
+  );
+}
+
+function shortWeek(date: string) {
+  const [, m, d] = date.split("-");
+  return `${Number(d)}/${Number(m)}`;
+}
+
+/** Gráfico con su tabla equivalente para lectores de pantalla. */
+function ChartCard({ title, note, rows, children }: { title: string; note?: string; rows: string[][]; children: React.ReactNode }) {
+  return (
+    <Card className="relative">
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      {note && <p className="mt-0.5 text-sm text-ink-muted">{note}</p>}
+      <div className="mt-3" aria-hidden>{children}</div>
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <tbody>{rows.map(([k, v], i) => <tr key={i}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </Card>
   );
 }

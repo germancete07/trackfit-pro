@@ -1,3 +1,4 @@
+import { MessageCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export default async function ChatPage() {
     if (!profile.trainer_id) {
       return (
         <div className="px-4 py-16 flex flex-col items-center gap-3 text-center">
-          <p className="text-5xl">💬</p>
+          <MessageCircle className="h-10 w-10 text-ink-muted" aria-hidden />
           <p className="text-base font-bold text-gray-700">Sin entrenador asignado</p>
           <p className="text-sm text-gray-400 max-w-xs">
             Una vez que un entrenador te agregue a su cuenta vas a poder chatear con él acá.
@@ -124,7 +125,7 @@ export default async function ChatPage() {
 
       {studentList.length === 0 ? (
         <div className="py-16 flex flex-col items-center gap-3 text-center">
-          <p className="text-5xl">💬</p>
+          <MessageCircle className="h-10 w-10 text-ink-muted" aria-hidden />
           <p className="text-base font-bold text-gray-700">Sin conversaciones</p>
           <p className="text-sm text-gray-400">Agregá alumnos para poder chatear con ellos.</p>
         </div>

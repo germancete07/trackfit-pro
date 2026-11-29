@@ -72,17 +72,16 @@ export default async function AdminPage() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           {[
-            { label: "Entrenadores", value: totalTrainers, emoji: "👤" },
-            { label: "En trial", value: onTrial, emoji: "⏳" },
-            { label: "Alumnos activos", value: totalStudents, emoji: "💪" },
-            { label: "Starter / Pro / Elite", value: `${planCounts.starter} / ${planCounts.pro} / ${planCounts.elite}`, emoji: "📊" },
+            { label: "Entrenadores", value: totalTrainers },
+            { label: "En trial", value: onTrial },
+            { label: "Alumnos activos", value: totalStudents },
+            { label: "Starter / Pro / Elite", value: `${planCounts.starter} / ${planCounts.pro} / ${planCounts.elite}` },
           ].map((s) => (
             <div
               key={s.label}
               className="rounded-2xl p-4"
               style={{ background: "rgba(255,255,255,0.9)", border: "0.5px solid rgba(0,0,0,0.07)" }}
             >
-              <p className="text-2xl mb-1">{s.emoji}</p>
               <p className="text-2xl font-black text-gray-900">{s.value}</p>
               <p className="text-xs text-gray-400 mt-0.5">{s.label}</p>
             </div>

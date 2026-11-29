@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -468,7 +469,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
               />
               {ex.target_reps.length !== ex.sets && (
                 <div className="rounded-xl px-3 py-2 flex items-center gap-2 bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
-                  <span className="text-sm flex-shrink-0">⚠️</span>
+                  <TriangleAlert className="h-4 w-4 flex-shrink-0 text-amber-600" aria-hidden />
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de reps tiene {ex.target_reps.length} valor{ex.target_reps.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
                   </p>
@@ -488,7 +489,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
               />
               {ex.target_seconds.length !== ex.sets && (
                 <div className="rounded-xl px-3 py-2 flex items-center gap-2 bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
-                  <span className="text-sm flex-shrink-0">⚠️</span>
+                  <TriangleAlert className="h-4 w-4 flex-shrink-0 text-amber-600" aria-hidden />
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
                     Definiste {ex.sets} serie{ex.sets !== 1 ? "s" : ""} pero el patrón de tiempo tiene {ex.target_seconds.length} valor{ex.target_seconds.length !== 1 ? "es" : ""}. Ajustá series o el patrón para poder guardar.
                   </p>
@@ -985,7 +986,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
           <div className="min-w-0">
             {/* #534AB7 (brand-500) sobre el fondo oscuro de la app da 2.24:1, falla WCAG AA
                 (calculado con luminancia relativa real) — dark:text-brand-300 sube a 4.74:1. */}
-            <p className="text-sm font-bold text-brand-500 dark:text-brand-300">💾 Tenés un borrador guardado</p>
+            <p className="text-sm font-bold text-brand-500 dark:text-brand-300">Tenés un borrador guardado</p>
             <p className="text-xs text-gray-500 mt-0.5">¿Querés recuperarlo?</p>
           </div>
           <div className="flex gap-2 flex-shrink-0">

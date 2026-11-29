@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
 
   const payload = Buffer.from(
     JSON.stringify({
-      title: "Día de entrenamiento 💪",
+      title: "Día de entrenamiento",
       body: "Hoy es tu día de entrenamiento. Abrí TrackFit Pro para ver tu sesión.",
       url: "/dashboard/my-sessions",
     }),

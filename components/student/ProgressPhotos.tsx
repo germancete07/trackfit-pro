@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import { useState, useRef } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -174,7 +175,7 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
           {/* Gallery grouped by date */}
           {grouped.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <p className="text-4xl">📸</p>
+              <Camera className="h-10 w-10 text-ink-muted" aria-hidden />
               <p className="text-sm font-bold text-gray-700">
                 {readOnly ? "Sin fotos todavía" : "Aún no hay fotos"}
               </p>

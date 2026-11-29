@@ -1,3 +1,4 @@
+import { Pin } from "lucide-react";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -101,7 +102,7 @@ export default async function SessionDetailPage({ params }: { params: { id: stri
 
                 {ex.technical_note && (
                   <div className="bg-brand-50 rounded-lg px-3 py-2">
-                    <p className="text-xs text-brand-700">📌 {ex.technical_note}</p>
+                    <p className="text-xs text-brand-700"><Pin className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />{ex.technical_note}</p>
                   </div>
                 )}
 

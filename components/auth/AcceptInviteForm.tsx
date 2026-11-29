@@ -1,5 +1,6 @@
 "use client";
 
+import { Link2Off } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -115,7 +116,7 @@ export function AcceptInviteForm() {
     return (
       <div className="flex flex-col gap-4">
         <div className="text-center">
-          <div className="text-4xl mb-3">🔗</div>
+          <Link2Off className="mx-auto mb-3 h-9 w-9 text-gray-400" aria-hidden />
           <h2 className="text-xl font-bold text-gray-900">Link inválido o vencido</h2>
           <p className="text-sm text-gray-500 mt-1">
             Este link de invitación ya fue usado o expiró. Pedile a tu entrenador que te reenvíe la invitación.
@@ -136,7 +137,6 @@ export function AcceptInviteForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <div className="text-2xl mb-2">👋</div>
         <h2 className="text-xl font-black text-gray-900">
           {userName ? `¡Hola, ${userName.split(" ")[0]}!` : "¡Bienvenido!"}
         </h2>

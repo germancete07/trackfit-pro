@@ -142,7 +142,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
     setSavingDays(false);
     if ("error" in r) showToast(r.error, "error");
     else {
-      showToast(`✓ Días actualizados. ${r.generated} sesiones futuras regeneradas.`);
+      showToast(`Días actualizados. ${r.generated} sesiones futuras regeneradas.`);
       setShowEditDays(false);
     }
   }
@@ -153,7 +153,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
     const r = await regenerateSessionsAction(assignment!.id, studentId);
     setRegenerating(false);
     if ("error" in r) showToast(r.error, "error");
-    else showToast(`✓ ${r.generated} sesiones regeneradas correctamente`);
+    else showToast(`${r.generated} sesiones regeneradas correctamente`);
   }
 
   async function handleCleanDuplicates() {
@@ -162,7 +162,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
     setCleaning(false);
     if ("error" in r) showToast(r.error, "error");
     else if (r.cleaned === 0) showToast("Sin duplicados — el calendario ya está limpio.");
-    else showToast(`✓ ${r.cleaned} sesión${r.cleaned !== 1 ? "es" : ""} duplicada${r.cleaned !== 1 ? "s" : ""} eliminada${r.cleaned !== 1 ? "s" : ""}.`);
+    else showToast(`${r.cleaned} sesión${r.cleaned !== 1 ? "es" : ""} duplicada${r.cleaned !== 1 ? "s" : ""} eliminada${r.cleaned !== 1 ? "s" : ""}.`);
   }
 
   return (
@@ -258,7 +258,7 @@ export function ActiveAssignmentCard({ assignment, progress, studentId, studentN
             </div>
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20 rounded-xl px-3 py-2.5 flex flex-col gap-1">
               <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                ✓ El historial y el progreso del alumno se mantienen intactos.
+                El historial y el progreso del alumno se mantienen intactos.
               </p>
               <p className="text-[11px] text-amber-600 dark:text-amber-400/80">
                 Solo se modifican las sesiones futuras con estado pendiente. La rotación Día 1/Día 2 continúa desde donde quedó.

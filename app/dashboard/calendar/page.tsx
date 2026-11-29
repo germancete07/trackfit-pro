@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
@@ -107,9 +108,9 @@ export default async function CalendarPage({
       <div className="px-4 py-5 flex flex-col gap-4">
         <h1 className="text-xl font-black text-gray-900">Mi calendario</h1>
         <Card padding="lg" className="text-center flex flex-col items-center gap-2">
-          <p className="text-3xl">📅</p>
+          <CalendarDays className="h-10 w-10 text-ink-muted" aria-hidden />
           <p className="text-sm font-semibold text-gray-700">Sin rutina asignada</p>
-          <p className="text-xs text-gray-400">Tu entrenador todavía no asignó tu plan de entrenamiento.</p>
+          <p className="text-xs text-gray-400">Cuando tengas una rutina activa, tus entrenamientos aparecen acá.</p>
         </Card>
       </div>
     );

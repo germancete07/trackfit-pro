@@ -35,10 +35,14 @@ Referencia de arquitectura y convenciones. Mantener corto: esto se carga en cada
 - **Gotcha de CSS:** las utilidades `delay-*`/`[animation-delay:Xms]` de Tailwind fijan `animation-delay`, no `transition-delay`. Si una clase de animación usa el shorthand `animation: name duration ease fill` (como `.animate-page-in`/`.animate-card-in`/`.animate-hero-reveal` en `app/globals.css`), ese shorthand fija `animation-delay: 0s` implícitamente y, al estar fuera de `@layer`, gana por especificidad sobre las utilidades de Tailwind (que sí están en `@layer utilities`) sin importar el orden en el archivo — el delay queda en 0 silenciosamente. Solución: declarar las propiedades de animación por separado (sin `animation-delay` en la clase base), dejando que la utilidad de Tailwind la controle.
 
 - Fechas de calendario ("hoy", semanas): siempre `lib/dates.ts` (hora argentina). Nunca `toISOString().split("T")[0]` para "hoy": desde las 21 h da mañana.
+- Volumen, récords, rachas y 1RM: solo `lib/metrics.ts` (puro). Datos del panel: `lib/progressData.ts` (`ProgressData`, serializable). Estado del registro de series: `lib/trainingLog.ts` + `components/training/useSessionLog.ts` (guardado con reintento y borrador en localStorage; solo lo no sincronizado pisa al servidor).
+- `actual_reps`/`actual_seconds`/`actual_weights` van alineados por serie, con `null` en las no tildadas; peso `null` = peso corporal.
+- Navegación por rol: `components/shared/navLinks.ts`. Mientras se entrena, `body.training-active` oculta la navegación en celular.
+- Descanso: `TimerContext` guarda la hora de fin (no una cuenta regresiva).
 - Fotos de progreso: `progress_photos.photo_url` guarda el **path** del bucket; mostrar con `withSignedPhotoUrls` (`lib/progressPhotos.ts`).
 - Admin = solo `profiles.is_admin`. Los usuarios nuevos nacen `student` sin entrenador (`handle_new_user`, v39); rol y `trainer_id` los asigna el servidor, nunca el metadata.
 - Alumno independiente: `role='student'`, `trainer_id=NULL`; sus sesiones/asignaciones/medidas también llevan `trainer_id NULL` (v40/v41).
-- Verificación: `npm run typecheck`, `npm run lint`, `npm run test:db` (migraciones + RLS en Postgres embebido), `npm run build`.
+- Verificación: `npm run typecheck`, `npm run lint`, `npm run test:logic`, `python scripts/find-emoji.py`, `npm run test:db` (migraciones + RLS en Postgres embebido), `npm run build`.
 
 ## Triggers de Supabase (Database → Triggers)
 - `on_session_completed` → `notify_trainer_on_session_completed` (AFTER UPDATE OF status en `sessions`) — deduplicada por sesión con `uq_notifications_session_logged`. (El viejo `on_exercise_log_insert` ya no existe.)
@@ -61,7 +65,7 @@ Ya pasó que el repo se desconectó de Vercel (Settings → Git → Connected Gi
 - Tokens semánticos en `app/globals.css` + `tailwind.config.ts` (`bg-canvas`, `bg-surface`, `border-line`, `text-ink`, `text-ink-muted`, `bg-accent-fill`, `text-accent`…). En componentes nuevos usarlos en vez de hex o `gray-*`. Las superficies oscuras casi no contrastan: toda elevación lleva borde.
 - Íconos: `lucide-react`, sin emojis. Cifras (pesos, reps, tiempos): `tabular-nums`. Controles táctiles ≥ 44px.
 - Fondo de pantallas tipo login/registro: `linear-gradient(135deg, #F5F3EE 0%, #DDD9D0 50%, #C4BFB4 100%)` — reusar este mismo degradado en pantallas nuevas del mismo estilo, no inventar uno distinto.
-- La landing (`app/page.tsx`) es oscura de punta a punta (`#0D0C14`/`#100E18` alternados por sección) y reusa los mismos *valores* de superficie que el modo oscuro del dashboard (`rgba(255,255,255,0.05)` / `rgba(255,255,255,0.08)`, ver `--card-bg`/`--card-border` en `.dark` de `app/globals.css`) — pero **a propósito no usa la clase `.dark`** ni depende del toggle de tema del dashboard. Son dos mecanismos separados: el dashboard tiene modo oscuro *togglable* por el usuario (persistido en `localStorage`, aplicado a `<html>` solo dentro de `/dashboard` vía el script anti-flash de `app/layout.tsx`); la landing es oscura *siempre*, sin toggle, sin depender de esa lógica. No fusionar ambos sistemas en el futuro — si la landing necesita más valores de color, agregarlos explícitos en `app/page.tsx`/`app/globals.css`, no extender el alcance de `.dark`.
+- La landing (`app/page.tsx`) es oscura siempre, con colores explícitos y **sin** `.dark` ni los tokens del dashboard: son dos mecanismos separados, no fusionarlos. Las capturas de `public/landing/` son pantallas reales con datos de ejemplo: regenerarlas si cambia la UI. El CTA de registro libre se activa con `NEXT_PUBLIC_SELF_SIGNUP=open` (Fase 3).
 
 ## Idioma
 Toda la UI de cara al usuario está en español (Argentina). Mensajes de commit y comentarios de código pueden ir en inglés o español indistintamente (ya mezclados en el historial).

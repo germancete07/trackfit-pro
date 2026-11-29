@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,8 @@ import { TrainerManualSessionButton } from "@/components/trainer/TrainerManualSe
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/lib/types";
 import { withSignedPhotoUrls } from "@/lib/progressPhotos";
+import { todayAR } from "@/lib/dates";
+import { fetchProgress, type ProgressData } from "@/lib/progressData";
 
 const VALID_TABS = ["info", "rutina", "progreso", "medidas", "fotos", "correcciones"] as const;
 type Tab = (typeof VALID_TABS)[number];
@@ -48,12 +51,6 @@ function fmtDate(dateStr: string | null): string {
   return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
 }
 
-function parseReps(s: string): number {
-  if (!s) return 8;
-  const x = s.match(/(\d+)/);
-  return x ? parseInt(x[1]) : 8;
-}
-
 export default async function StudentDetailPage({
   params,
   searchParams,
@@ -71,8 +68,14 @@ export default async function StudentDetailPage({
     .select("*")
     .eq("id", params.id)
     .eq("trainer_id", user.id)
-    .single();
-  if (!student) notFound();
+    .maybeSingle();
+  if (!student) {
+    // Las notificaciones de sesión registrada referencian la sesión, no al alumno
+    const { data: session } = await supabase
+      .from("sessions").select("student_id").eq("id", params.id).eq("trainer_id", user.id).maybeSingle();
+    if (session) redirect(`/dashboard/students/${session.student_id}?tab=progreso`);
+    notFound();
+  }
 
   const s = student as Profile;
 
@@ -158,131 +161,23 @@ export default async function StudentDetailPage({
   }
 
   // Progress data — progreso tab only
-  let prs: any[] = [];
-  let weeklyVolume: any[] = [];
-  let rpeTrend: any[] = [];
-  let exercises: { id: string; name: string }[] = [];
-  let weightHistory: Record<string, { week: string; max_weight: number }[]> = {};
-  let loadHistory: Record<string, { week: string; weightKg: number; sets: number; muscleGroup: string | null }[]> = {};
+  let progress: ProgressData | null = null;
   let attendanceStats: { total: number; completed: number; streak: number } | null = null;
 
   if (activeTab === "progreso") {
-    const eightWeeksAgo = new Date();
-    eightWeeksAgo.setDate(eightWeeksAgo.getDate() - 56);
-
-    const twoYearsAgo = new Date();
-    twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
-
-    const [{ data: allLogs }, { data: recentLogs }, { data: allSessions }] = await Promise.all([
-      supabase
-        .from("exercise_logs")
-        .select("weight_kg, rpe, completed_sets, session_id, logged_at, exercise_id, exercises(name, reps, muscle_group)")
-        .eq("student_id", params.id)
-        .gte("logged_at", twoYearsAgo.toISOString())
-        .not("weight_kg", "is", null)
-        .limit(5000),
-      supabase
-        .from("exercise_logs")
-        .select("weight_kg, rpe, completed_sets, session_id, logged_at, exercise_id, exercises(name, reps, muscle_group)")
-        .eq("student_id", params.id)
-        .gte("logged_at", eightWeeksAgo.toISOString())
-        .not("weight_kg", "is", null),
+    const [progressData, { data: allSessions }] = await Promise.all([
+      fetchProgress(supabase, params.id),
       supabase
         .from("sessions")
         .select("status, scheduled_date")
         .eq("student_id", params.id)
         .eq("trainer_id", user.id)
+        .neq("status", "cancelled")
+        .lte("scheduled_date", todayAR())
         .order("scheduled_date", { ascending: false })
         .limit(500),
     ]);
-
-    // PRs
-    const prMap: Record<string, { max_weight: number; last_logged: string; reps: string; muscle_group: string | null }> = {};
-    for (const l of allLogs ?? []) {
-      const ex = l.exercises as any;
-      const name = ex?.name as string | undefined;
-      if (!name || !l.weight_kg) continue;
-      if (!prMap[name] || l.weight_kg > prMap[name].max_weight) {
-        prMap[name] = { max_weight: l.weight_kg, last_logged: l.logged_at, reps: ex?.reps ?? "8", muscle_group: ex?.muscle_group ?? null };
-      }
-    }
-    prs = Object.entries(prMap)
-      .map(([exercise_name, v]) => ({
-        exercise_name,
-        max_weight: v.max_weight,
-        last_logged: v.last_logged,
-        est_1rm: Math.round(v.max_weight * (1 + parseReps(v.reps) / 30) * 10) / 10,
-        muscle_group: v.muscle_group,
-      }))
-      .sort((a, b) => b.max_weight - a.max_weight);
-
-    // Weekly volume
-    const weekVol: Record<string, number> = {};
-    for (const l of recentLogs ?? []) {
-      if (!l.weight_kg || !l.completed_sets) continue;
-      const d = new Date(l.logged_at);
-      const dow = d.getDay();
-      const monday = new Date(d);
-      monday.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
-      const key = monday.toISOString().split("T")[0];
-      weekVol[key] = (weekVol[key] ?? 0) + l.weight_kg * l.completed_sets;
-    }
-    weeklyVolume = Object.entries(weekVol)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([week, volume]) => ({ week, volume: Math.round(volume) }));
-
-    // RPE trend
-    const sessionRpe: Record<string, { sum: number; count: number; date: string }> = {};
-    for (const l of recentLogs ?? []) {
-      if (!l.rpe || !l.session_id) continue;
-      if (!sessionRpe[l.session_id])
-        sessionRpe[l.session_id] = { sum: 0, count: 0, date: l.logged_at };
-      sessionRpe[l.session_id].sum += l.rpe;
-      sessionRpe[l.session_id].count++;
-    }
-    rpeTrend = Object.values(sessionRpe)
-      .map((v) => ({ session_name: "", date: v.date, avg_rpe: Math.round((v.sum / v.count) * 10) / 10 }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    // Weight history per exercise
-    const exerciseMap: Record<string, string> = {};
-    for (const l of recentLogs ?? []) {
-      const name = (l.exercises as any)?.name as string | undefined;
-      if (name && l.exercise_id) exerciseMap[name] = l.exercise_id;
-    }
-    exercises = Object.entries(exerciseMap).map(([name, id]) => ({ id, name }));
-
-    const whMap: Record<string, Record<string, number>> = {};
-    const loadMap: Record<string, Record<string, { weight: number; sets: number; muscleGroup: string | null }>> = {};
-    for (const l of recentLogs ?? []) {
-      const ex = l.exercises as any;
-      const name = ex?.name as string | undefined;
-      if (!name || !l.weight_kg) continue;
-      const muscleGroup: string | null = ex?.muscle_group ?? null;
-      const d = new Date(l.logged_at);
-      const dow = d.getDay();
-      const monday = new Date(d);
-      monday.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
-      const key = monday.toISOString().split("T")[0];
-      if (!whMap[name]) whMap[name] = {};
-      whMap[name][key] = Math.max(whMap[name][key] ?? 0, l.weight_kg);
-      if (!loadMap[name]) loadMap[name] = {};
-      const existing = loadMap[name][key];
-      if (!existing || l.weight_kg > existing.weight) {
-        loadMap[name][key] = { weight: l.weight_kg, sets: l.completed_sets ?? 1, muscleGroup };
-      }
-    }
-    for (const [name, weeks] of Object.entries(whMap)) {
-      weightHistory[name] = Object.entries(weeks)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([week, max_weight]) => ({ week, max_weight }));
-    }
-    for (const [name, weeks] of Object.entries(loadMap)) {
-      loadHistory[name] = Object.entries(weeks)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .slice(-6)
-        .map(([week, data]) => ({ week, weightKg: data.weight, sets: data.sets, muscleGroup: data.muscleGroup }));
-    }
+    progress = progressData;
 
     // Attendance & streak
     const sessions = allSessions ?? [];
@@ -478,7 +373,7 @@ export default async function StudentDetailPage({
               {/* Limitaciones físicas */}
               {s.physical_limitations && (
                 <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20 rounded-xl px-3 py-2.5">
-                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-0.5">⚠ Limitaciones físicas</p>
+                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-0.5"><TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />Limitaciones físicas</p>
                   <p className="text-sm text-amber-800 dark:text-amber-200">{s.physical_limitations}</p>
                 </div>
               )}
@@ -597,25 +492,18 @@ export default async function StudentDetailPage({
               <div className="grid grid-cols-3 gap-3">
                 {[
                   { label: "Sesiones completadas", value: attendanceStats.completed },
-                  { label: "Total asignadas",       value: attendanceStats.total },
-                  { label: "Racha actual",          value: attendanceStats.streak > 0 ? `${attendanceStats.streak} 🔥` : "0" },
+                  { label: "Programadas hasta hoy", value: attendanceStats.total },
+                  { label: "Racha actual",          value: attendanceStats.streak },
                 ].map(({ label, value }) => (
                   <Card key={label} padding="sm" className="text-center">
-                    <p className="text-2xl font-black text-gray-900">{value}</p>
+                    <p className="text-2xl font-black tabular-nums text-gray-900">{value}</p>
                     <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">{label}</p>
                   </Card>
                 ))}
               </div>
             )}
 
-            <ProgressView
-              prs={prs}
-              weeklyVolume={weeklyVolume}
-              rpeTrend={rpeTrend}
-              exercises={exercises}
-              weightHistory={weightHistory}
-              loadHistory={loadHistory}
-            />
+            {progress && <ProgressView data={progress} />}
           </>
         )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Bell, Dumbbell, Hand } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -12,14 +13,14 @@ interface Props {
 
 const STEPS = [
   {
-    emoji: "👋",
+    icon: Hand,
     title: (name: string) => `¡Hola, ${name}!`,
     subtitle: (trainer: string) =>
       `${trainer} ya configuró tu espacio de entrenamiento. Acá vas a poder ver tus rutinas, registrar tus cargas y seguir tu progreso.`,
     cta: "Siguiente",
   },
   {
-    emoji: "💪",
+    icon: Dumbbell,
     title: () => "Registrá tus cargas",
     subtitle: () =>
       "Cuando tengas una rutina programada, abrís el ejercicio, tocás cada serie y escribís el peso que levantaste. Así tu entrenador ve tu progreso en tiempo real.",
@@ -27,7 +28,7 @@ const STEPS = [
     visual: true,
   },
   {
-    emoji: "🔔",
+    icon: Bell,
     title: () => "Activá las notificaciones",
     subtitle: () =>
       "Te vamos a avisar cuando tu entrenador te asigne una nueva rutina, corrija un video o te mande un mensaje.",
@@ -81,9 +82,9 @@ export function OnboardingModal({ studentName, trainerName }: Props) {
           ))}
         </div>
 
-        {/* Emoji + content */}
+        {/* Icon + content */}
         <div className="flex flex-col items-center text-center gap-3">
-          <span className="text-6xl leading-none">{current.emoji}</span>
+          <current.icon className="h-12 w-12 text-accent" aria-hidden />
           <h2 className="text-xl font-black text-gray-900">{current.title(studentName)}</h2>
           <p className="text-sm text-gray-500 leading-relaxed">
             {current.subtitle(trainerName)}
@@ -98,7 +99,7 @@ export function OnboardingModal({ studentName, trainerName }: Props) {
           >
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ background: "#534AB7" }}>
-                <span className="text-white text-lg">🏋️</span>
+                <Dumbbell className="h-5 w-5 text-white" aria-hidden />
               </div>
               <div>
                 <p className="text-sm font-bold text-gray-900">Press de banca</p>
@@ -117,7 +118,7 @@ export function OnboardingModal({ studentName, trainerName }: Props) {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-center text-gray-400">← Tocás cada serie y escribís el peso →</p>
+            <p className="text-[11px] text-center text-gray-400">Tildás cada serie con su peso</p>
           </div>
         )}
 
@@ -133,7 +134,7 @@ export function OnboardingModal({ studentName, trainerName }: Props) {
               </div>
               <div className="flex-1">
                 <p className="text-xs font-bold text-gray-900">TrackFit Pro</p>
-                <p className="text-xs text-gray-500">{trainerName} te asignó una nueva rutina 🎯</p>
+                <p className="text-xs text-gray-500">{trainerName} te asignó una nueva rutina</p>
               </div>
             </div>
           </div>

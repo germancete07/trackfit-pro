@@ -195,7 +195,7 @@ function ExerciseModal({ editing, isAdmin, onClose }: {
                 style={form.category === c.value
                   ? { backgroundColor: c.color, color: "#fff", borderColor: c.color }
                   : { backgroundColor: c.bg, color: c.color, borderColor: c.color + "60" }}>
-                {c.emoji} {c.label}
+                {c.label}
               </button>
             ))}
           </div>
@@ -316,7 +316,7 @@ export function ExerciseLibrary({ exercises, trainerId, isAdmin }: Props) {
               <span className="text-gray-300">›</span>
               <button onClick={() => setActiveSub(null)}
                 className={cn(activeSub ? "text-brand-600 dark:text-brand-300 hover:underline" : "text-gray-700")}>
-                {currentCat.emoji} {currentCat.label}
+                {currentCat.label}
               </button>
             </>
           )}
@@ -337,7 +337,7 @@ export function ExerciseLibrary({ exercises, trainerId, isAdmin }: Props) {
               onClick={() => { setActiveCat(cat.value); setActiveSub(null); }}
               className="flex flex-col gap-2 p-4 rounded-2xl border-2 text-left transition-all hover:shadow-md active:scale-95"
               style={{ backgroundColor: cat.bg, borderColor: cat.color + "40" }}>
-              <span className="text-3xl leading-none">{cat.emoji}</span>
+              <cat.icon className="h-7 w-7" style={{ color: cat.color }} aria-hidden />
               <div>
                 <p className="text-sm font-bold leading-tight" style={{ color: cat.color }}>{cat.label}</p>
                 <p className="text-xs mt-0.5" style={{ color: cat.color + "99" }}>

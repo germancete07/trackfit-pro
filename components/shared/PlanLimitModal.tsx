@@ -1,5 +1,6 @@
 "use client";
 
+import { UsersRound } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
@@ -52,7 +53,7 @@ export function PlanLimitModal({ currentPlan, currentStudents, maxStudents, onCl
         <div className="flex justify-center">
           <div className="h-16 w-16 rounded-2xl flex items-center justify-center text-3xl"
             style={{ background: "rgba(239,68,68,0.1)" }}>
-            🚫
+            <UsersRound className="h-8 w-8 text-red-500" aria-hidden />
           </div>
         </div>
 

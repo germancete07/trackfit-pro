@@ -50,7 +50,7 @@
   --input-bg: #ffffff;
   --input-border: #e5e7eb;
   --input-text: #111827;
-  --input-placeholder: #9ca3af;
+  --input-placeholder: rgb(var(--ink-muted));
 
   /* Skeleton shimmer */
   --skeleton-base: #e5e7eb;
@@ -98,7 +98,7 @@
   --input-bg: rgba(255, 255, 255, 0.07);
   --input-border: rgba(255, 255, 255, 0.12);
   --input-text: #F0F0EE;
-  --input-placeholder: rgba(200, 200, 200, 0.45);
+  --input-placeholder: rgb(var(--ink-muted));
 
   --skeleton-base: rgba(255, 255, 255, 0.08);
   --skeleton-shine: rgba(255, 255, 255, 0.13);
@@ -388,9 +388,9 @@
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
-  /* Accounts for floating pill nav (height ~68px) + bottom-5 (20px) + breathing room */
+  /* Alto de la barra inferior (64px) + aire */
   .pb-nav {
-    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -430,6 +430,31 @@
 /* No tapar el entrenamiento con el aviso de instalación */
 body.training-active .pwa-install-banner {
   display: none;
+}
+
+/* Barra de descanso: sobre la barra inferior, o al borde durante el entrenamiento */
+.rest-timer {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+body.training-active .rest-timer {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .rest-timer {
+    bottom: 1.5rem;
+  }
+}
+
+/* Entrenando en el celular: pantalla completa, sin navegación */
+@media (max-width: 767px) {
+  body.training-active .app-header,
+  body.training-active .bottom-nav {
+    display: none;
+  }
+  body.training-active main {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
 
 /* Training session — remove max-w-4xl cap so the dark bg fills the full content area on desktop */

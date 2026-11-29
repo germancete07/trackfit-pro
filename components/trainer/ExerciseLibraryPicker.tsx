@@ -99,7 +99,7 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
     : activeSub
     ? (currentSubLabel ?? "Ejercicios")
     : activeCat
-    ? `${currentCat?.emoji ?? ""} ${currentCat?.label ?? ""}`
+    ? currentCat?.label ?? ""
     : "Agregar ejercicio";
 
   return (
@@ -206,7 +206,7 @@ export function ExerciseLibraryPicker({ onSelect, onClose }: Props) {
                   backgroundColor: cat.bg, border: `2px solid ${cat.color}33`,
                   cursor: "pointer", transition: "box-shadow 0.15s",
                 }}>
-                <span style={{ fontSize: 24, lineHeight: 1, flexShrink: 0 }}>{cat.emoji}</span>
+                <cat.icon size={24} style={{ flexShrink: 0, color: cat.color }} aria-hidden />
                 <div style={{ minWidth: 0 }}>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: cat.color, lineHeight: 1.2 }}>{cat.label}</p>
                   <p style={{ margin: 0, fontSize: 10, marginTop: 2, color: cat.color + "99" }}>

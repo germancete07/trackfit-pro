@@ -1,3 +1,4 @@
+import { Ruler } from "lucide-react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
@@ -24,7 +25,7 @@ export default async function MeasurementsPage() {
 
       {!measurements || measurements.length === 0 ? (
         <Card padding="lg" className="text-center flex flex-col items-center gap-2">
-          <p className="text-4xl">📏</p>
+          <Ruler className="h-10 w-10 text-ink-muted" aria-hidden />
           <p className="text-sm font-bold text-gray-700">Sin medidas registradas</p>
           <p className="text-xs text-gray-400">Tu entrenador registrará tus medidas corporales en cada evaluación.</p>
         </Card>

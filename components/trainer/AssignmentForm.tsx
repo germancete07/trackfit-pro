@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -161,7 +162,7 @@ export function AssignmentForm({ templateId, students, initialStudentId }: Props
         <div className="rounded-2xl p-4 flex flex-col gap-3"
           style={{ background: "rgba(245,158,11,0.08)", border: "0.5px solid rgba(245,158,11,0.3)" }}>
           <div className="flex items-start gap-2">
-            <span className="text-lg leading-none">⚠️</span>
+            <TriangleAlert className="h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden />
             <div>
               <p className="text-sm font-bold text-amber-800">Este alumno ya tiene una rutina activa</p>
               <p className="text-xs text-amber-700 mt-0.5">

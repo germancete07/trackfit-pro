@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCheck, X, Zap } from "lucide-react";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
@@ -206,7 +207,7 @@ export function ChatView({ initialMessages, currentUserId, trainerId, studentId,
                     <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                     <p className={cn("text-[10px] mt-0.5", isMe ? "text-brand-200 text-right" : "text-gray-400")}>
                       {timeLabel(msg.created_at)}
-                      {isMe && msg.read && <span className="ml-1">✓✓</span>}
+                      {isMe && msg.read && <CheckCheck className="ml-1 inline h-3.5 w-3.5" aria-label="Leído" />}
                     </p>
                   </div>
                 </div>
@@ -227,8 +228,9 @@ export function ChatView({ initialMessages, currentUserId, trainerId, studentId,
             <span className="text-xs font-bold text-gray-700 dark:text-white/80">Mensajes rápidos</span>
             <button
               onClick={() => setShowTemplates(false)}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-white/60 text-sm"
-            >✕</button>
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-white/60"
+              aria-label="Cerrar"
+            ><X className="h-4 w-4" aria-hidden /></button>
           </div>
           <div className="max-h-52 overflow-y-auto">
             {[...DEFAULT_TEMPLATES, ...customTemplates].map((t, i) => (
@@ -242,8 +244,9 @@ export function ChatView({ initialMessages, currentUserId, trainerId, studentId,
                 {i >= DEFAULT_TEMPLATES.length && (
                   <button
                     onClick={() => removeCustomTemplate(i - DEFAULT_TEMPLATES.length)}
-                    className="pr-3 text-gray-300 dark:text-white/20 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity text-xs"
-                  >✕</button>
+                    className="pr-3 text-gray-300 dark:text-white/20 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-label="Eliminar mensaje rápido"
+                  ><X className="h-3.5 w-3.5" aria-hidden /></button>
                 )}
               </div>
             ))}
@@ -288,6 +291,7 @@ export function ChatView({ initialMessages, currentUserId, trainerId, studentId,
             type="button"
             onClick={() => setShowTemplates(v => !v)}
             title="Mensajes rápidos"
+            aria-label="Mensajes rápidos"
             className={cn(
               "h-11 w-11 flex-shrink-0 flex items-center justify-center rounded-xl border transition-colors text-base",
               showTemplates
@@ -295,7 +299,7 @@ export function ChatView({ initialMessages, currentUserId, trainerId, studentId,
                 : "border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.08] text-gray-500 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/15"
             )}
           >
-            ⚡
+            <Zap className="h-5 w-5" aria-hidden />
           </button>
         )}
         <input

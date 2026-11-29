@@ -2,23 +2,16 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { TrainerDashboard } from "@/components/trainer/TrainerDashboard";
 import { StudentDashboard } from "@/components/student/StudentDashboard";
+import { addDays, dayOfWeek, mondayOf, todayAR } from "@/lib/dates";
 
-function todayStr() {
-  return new Date().toISOString().split("T")[0];
-}
+const todayStr = todayAR;
 
 function daysAgoStr(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split("T")[0];
+  return addDays(todayAR(), -n);
 }
 
 function weekStartStr() {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day; // Monday
-  d.setDate(d.getDate() + diff);
-  return d.toISOString().split("T")[0];
+  return mondayOf(todayAR());
 }
 
 export default async function DashboardPage() {
@@ -31,7 +24,7 @@ export default async function DashboardPage() {
   if (!profile) redirect("/login");
 
   const today = todayStr();
-  const todayDow = new Date().getDay();
+  const todayDow = dayOfWeek(today);
 
   // ─── Trainer ─────────────────────────────────────────────────────────────
   if (profile.role === "trainer") {
@@ -242,10 +235,8 @@ export default async function DashboardPage() {
   // 7-day streak grid
   const completedDates = new Set((recentCompleted ?? []).map((s: { scheduled_date: string }) => s.scheduled_date));
   const streakDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (6 - i));
-    const dateStr = d.toISOString().split("T")[0];
-    const dow = d.getDay();
+    const dateStr = addDays(today, -(6 - i));
+    const dow = dayOfWeek(dateStr);
     const labels = ["D", "L", "M", "X", "J", "V", "S"];
     return { date: dateStr, label: labels[dow], trained: completedDates.has(dateStr) };
   });

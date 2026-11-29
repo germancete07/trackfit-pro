@@ -16,6 +16,7 @@ import { TrainerLogSessionButton } from "@/components/trainer/TrainerLogSessionB
 import { TrainerManualSessionButton } from "@/components/trainer/TrainerManualSessionButton";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/lib/types";
+import { withSignedPhotoUrls } from "@/lib/progressPhotos";
 
 const VALID_TABS = ["info", "rutina", "progreso", "medidas", "fotos", "correcciones"] as const;
 type Tab = (typeof VALID_TABS)[number];
@@ -314,7 +315,7 @@ export default async function StudentDetailPage({
       .select("*")
       .eq("student_id", params.id)
       .order("taken_at", { ascending: false });
-    photos = data ?? [];
+    photos = await withSignedPhotoUrls(supabase, data);
   }
 
   // Corrections — always count pending for badge; full list for correcciones tab

@@ -1,5 +1,8 @@
 import type { Config } from "tailwindcss";
 
+/** Token semántico: cambia solo con .dark (ver app/globals.css) y admite opacidad. */
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
   darkMode: "class",
   content: [
@@ -10,6 +13,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        canvas: token("canvas"),
+        surface: { DEFAULT: token("surface"), 2: token("surface-2") },
+        line: { DEFAULT: "var(--line)", strong: "var(--line-strong)" },
+        ink: { DEFAULT: token("ink"), muted: token("ink-muted") },
+        // fill = fondo de acción (texto blanco); DEFAULT = texto e íconos
+        accent: { DEFAULT: token("accent"), fill: token("accent-fill"), "fill-hover": token("accent-fill-hover") },
+        success: token("success"),
+        warning: token("warning"),
+        danger: token("danger"),
         brand: {
           50:  "#EEEDF9",
           100: "#CCCAF0",
@@ -24,7 +36,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
     },
   },

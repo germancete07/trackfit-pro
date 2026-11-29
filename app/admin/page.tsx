@@ -13,11 +13,11 @@ export default async function AdminPage() {
   const admin = createAdminClient();
   const { data: selfProfile } = await admin
     .from("profiles")
-    .select("is_admin, email")
+    .select("is_admin")
     .eq("id", user.id)
     .single();
 
-  if (!selfProfile?.is_admin && selfProfile?.email !== "gerkann@gmail.com") {
+  if (!selfProfile?.is_admin) {
     redirect("/dashboard");
   }
 

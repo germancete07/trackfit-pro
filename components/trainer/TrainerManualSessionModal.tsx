@@ -7,6 +7,7 @@ import {
   trainerCreateManualSessionAction,
   getDayRoutineExercisesAction,
 } from "@/app/dashboard/students/[id]/actions";
+import { todayAR } from "@/lib/dates";
 
 interface Props {
   studentId: string;
@@ -27,7 +28,7 @@ interface ManualExItem {
 let _nextId = 1;
 
 function todayStr() {
-  return new Date().toISOString().split("T")[0];
+  return todayAR();
 }
 
 function formatDateDisplay(dateStr: string): string {
@@ -398,7 +399,7 @@ export function TrainerManualSessionModal({ studentId, studentName, defaultDate,
             <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
             </svg>
-            Sesión marcada con badge <strong style={{ color: "#534AB7" }}>"Manual"</strong> en el historial.
+            Sesión marcada con badge <strong style={{ color: "#534AB7" }}>&ldquo;Manual&rdquo;</strong> en el historial.
           </div>
         </div>
 

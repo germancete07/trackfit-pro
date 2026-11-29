@@ -133,7 +133,7 @@ export default async function StudentHistoryPage({ params }: { params: { id: str
                           Cargado por entrenador
                         </span>
                       )}
-                      {log.comment && <p className="text-xs text-gray-500 mt-0.5 italic">"{log.comment}"</p>}
+                      {log.comment && <p className="text-xs text-gray-500 mt-0.5 italic">&ldquo;{log.comment}&rdquo;</p>}
                     </div>
                     <div className="text-right flex-shrink-0">
                       <p className="text-sm font-bold">{log.weight_kg}kg</p>

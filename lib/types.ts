@@ -235,7 +235,7 @@ export interface BodyMeasurement {
 export interface ProgressPhoto {
   id: string;
   student_id: string;
-  trainer_id: string;
+  trainer_id: string | null;
   photo_url: string;
   photo_type: "front" | "side" | "back";
   taken_at: string;

@@ -1,19 +1,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { StatsView } from "@/components/trainer/StatsView";
+import { addDays, mondayOf, todayAR } from "@/lib/dates";
 
 function getMonday(offsetWeeks = 0): string {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff + offsetWeeks * 7);
-  return d.toISOString().split("T")[0];
-}
-
-function addDays(base: string, n: number): string {
-  const d = new Date(base + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().split("T")[0];
+  return addDays(mondayOf(todayAR()), offsetWeeks * 7);
 }
 
 export default async function StatsPage() {
@@ -24,10 +15,10 @@ export default async function StatsPage() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "trainer") redirect("/dashboard");
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayAR();
   const weekStart = getMonday(0);
   const lastWeekStart = getMonday(-1);
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
+  const monthStart = `${today.slice(0, 7)}-01`;
   const sixtyDaysAgo = addDays(today, -60);
 
   const [

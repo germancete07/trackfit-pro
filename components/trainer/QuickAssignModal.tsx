@@ -146,7 +146,7 @@ export function QuickAssignModal({ templateId, templateName, students, onClose, 
               <div>
                 <p className="text-sm font-bold text-amber-800">Este alumno ya tiene una rutina activa</p>
                 <p className="text-xs text-amber-700 mt-0.5">
-                  <span className="font-semibold">"{existingWarning.name}"</span> se cancelará al reemplazar.
+                  <span className="font-semibold">&ldquo;{existingWarning.name}&rdquo;</span> se cancelará al reemplazar.
                 </p>
               </div>
             </div>

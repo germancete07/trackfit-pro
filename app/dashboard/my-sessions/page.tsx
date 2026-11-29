@@ -5,8 +5,9 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatDate } from "@/lib/utils";
+import { todayAR } from "@/lib/dates";
 
-function todayStr() { return new Date().toISOString().split("T")[0]; }
+function todayStr() { return todayAR(); }
 
 export default async function MyRoutinesPage() {
   const supabase = await createClient();

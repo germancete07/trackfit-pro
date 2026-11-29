@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { TrainerManualSessionModal } from "./TrainerManualSessionModal";
 import { archiveStudentAction } from "@/app/dashboard/students/actions";
+import { todayAR } from "@/lib/dates";
 
 export interface StudentRow {
   id: string;
@@ -142,7 +143,7 @@ export function ActiveStudentList({ students }: { students: StudentRow[] }) {
         <TrainerManualSessionModal
           studentId={manualStudent.id}
           studentName={manualStudent.full_name}
-          defaultDate={new Date().toISOString().split("T")[0]}
+          defaultDate={todayAR()}
           onClose={() => setShowManual(null)}
         />
       )}

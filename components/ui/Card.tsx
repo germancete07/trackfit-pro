@@ -16,9 +16,7 @@ export function Card({ className, padding = "md", glass, style, children, ...pro
       )}
       style={{
         background: "var(--card-bg)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        border: "0.5px solid var(--card-border)",
+        border: "1px solid var(--card-border)",
         ...style,
       }}
       {...props}

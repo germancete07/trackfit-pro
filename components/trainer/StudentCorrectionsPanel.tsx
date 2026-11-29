@@ -64,7 +64,7 @@ export function StudentCorrectionsPanel({ corrections }: { corrections: VideoCor
                 <Badge variant="warning">Pendiente</Badge>
               </div>
               {c.student_comment && (
-                <p className="text-xs text-gray-600 italic">"{c.student_comment}"</p>
+                <p className="text-xs text-gray-600 italic">&ldquo;{c.student_comment}&rdquo;</p>
               )}
               <a
                 href={c.video_url}

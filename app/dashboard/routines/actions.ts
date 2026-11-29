@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { buildSessionSlots, buildSessionRows, buildExerciseRows, type RoutineDayInfo } from "@/lib/assignRoutine";
+import { todayAR } from "@/lib/dates";
 
 // ── Categories ───────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export async function quickAssignAction(data: {
       .update({ status: "cancelled" })
       .eq("assignment_id", oldAssignment.id)
       .in("status", ["pending", "active"])
-      .gte("scheduled_date", new Date().toISOString().split("T")[0]);
+      .gte("scheduled_date", todayAR());
     await supabase
       .from("routine_assignments")
       .update({ status: "cancelled" })

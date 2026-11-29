@@ -9,6 +9,23 @@
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
 
+  /* ── Tokens semánticos (canales RGB, ver tailwind.config.ts) ──
+     Contraste AA verificado. Las superficies oscuras casi no contrastan entre
+     sí (1.06–1.10): la elevación SIEMPRE lleva borde var(--line). */
+  --canvas: 247 246 243;
+  --surface: 255 255 255;
+  --surface-2: 239 237 232;
+  --line: rgba(20, 18, 31, 0.09);
+  --line-strong: rgba(20, 18, 31, 0.16);
+  --ink: 22 20 31;
+  --ink-muted: 95 92 107;
+  --accent: 83 74 183;
+  --accent-fill: 83 74 183;
+  --accent-fill-hover: 66 57 163;
+  --success: 21 128 61;
+  --warning: 180 83 9;
+  --danger: 220 38 38;
+
   /* Cards / surfaces */
   --card-bg: rgba(255, 255, 255, 0.85);
   --card-border: rgba(0, 0, 0, 0.07);
@@ -48,19 +65,34 @@
 
 .dark {
   color-scheme: dark;
-  --card-bg: rgba(255, 255, 255, 0.05);
-  --card-border: rgba(255, 255, 255, 0.08);
 
-  --surface-elevated: #1E1E2E;
-  --surface-elevated-border: rgba(255, 255, 255, 0.08);
+  --canvas: 13 12 20;
+  --surface: 21 19 31;
+  --surface-2: 30 28 43;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: 244 243 248;
+  --ink-muted: 169 166 184;
+  --accent: 139 127 255;
+  --accent-fill: 106 92 240;
+  --accent-fill-hover: 94 80 227;
+  --success: 61 214 140;
+  --warning: 245 184 61;
+  --danger: 255 107 107;
 
-  --sidebar-bg: #111111;
+  --card-bg: rgb(var(--surface));
+  --card-border: var(--line);
 
-  --header-bg: rgba(18, 18, 28, 0.85);
-  --header-border: rgba(255, 255, 255, 0.06);
+  --surface-elevated: rgb(var(--surface-2));
+  --surface-elevated-border: var(--line);
 
-  --nav-bg: rgba(22, 22, 32, 0.92);
-  --nav-border: rgba(255, 255, 255, 0.06);
+  --sidebar-bg: #0A0910;
+
+  --header-bg: rgba(13, 12, 20, 0.88);
+  --header-border: var(--line);
+
+  --nav-bg: rgba(21, 19, 31, 0.95);
+  --nav-border: var(--line);
   --nav-active-text: #ffffff;
 
   --input-bg: rgba(255, 255, 255, 0.07);
@@ -96,20 +128,25 @@
 
   /* Background gradient — dark */
   .dark body::before {
-    background: linear-gradient(135deg, #1A1A1A 0%, #2C2C2A 50%, #1E1E2E 100%);
+    background: rgb(var(--canvas));
   }
 
   body {
     @apply antialiased;
     color: #2C2C2A;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
     min-height: 100dvh;
     transition: color 300ms ease;
     overflow-x: hidden;
   }
 
   .dark body {
-    color: #E0E0DE;
+    color: rgb(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
   }
 
   html {
@@ -370,6 +407,29 @@
     border: 0.5px solid var(--card-border);
     border-radius: 12px;
   }
+}
+
+/* Con el zoom habilitado, iOS amplía la página al enfocar un campo de menos de 16px */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* No tapar el entrenamiento con el aviso de instalación */
+body.training-active .pwa-install-banner {
+  display: none;
 }
 
 /* Training session — remove max-w-4xl cap so the dark bg fills the full content area on desktop */

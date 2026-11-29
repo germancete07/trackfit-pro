@@ -64,7 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <ThemeProvider defaultTheme={defaultTheme} userId={user.id}>
       <ToastProvider>
         <TimerProvider>
-          <div className="min-h-screen">
+          <div className="min-h-screen bg-canvas">
             <Navbar
               profile={profile as Profile}
               unreadCount={unreadCount ?? 0}

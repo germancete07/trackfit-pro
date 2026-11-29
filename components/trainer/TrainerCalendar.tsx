@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TrainerManualSessionModal } from "@/components/trainer/TrainerManualSessionModal";
+import { localDateStr } from "@/lib/dates";
 
 export interface CalendarSession {
   id: string;
@@ -84,14 +85,14 @@ function buildGrid(ym: string): string[] {
   const dates: string[] = [];
   for (let i = startOffset; i > 0; i--) {
     const d = new Date(first); d.setDate(first.getDate() - i);
-    dates.push(d.toISOString().split("T")[0]);
+    dates.push(localDateStr(d));
   }
   for (let d = 1; d <= last.getDate(); d++) {
     dates.push(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
   }
   for (let i = 1; i <= endOffset; i++) {
     const d = new Date(last); d.setDate(last.getDate() + i);
-    dates.push(d.toISOString().split("T")[0]);
+    dates.push(localDateStr(d));
   }
   while (dates.length < 42) {
     const last2 = dates[dates.length - 1];

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { formatDate } from "@/lib/utils";
 import { OnboardingModal } from "@/components/student/OnboardingModal";
 import type { Profile } from "@/lib/types";
+import { todayAR } from "@/lib/dates";
 
 interface StreakDay { date: string; label: string; trained: boolean; }
 
@@ -128,7 +129,7 @@ export function StudentDashboard({
         </div>
         <div className="flex gap-1.5">
           {streakDays.map((d, i) => {
-            const isToday = d.date === new Date().toISOString().split("T")[0];
+            const isToday = d.date === todayAR();
             const cellBg = d.trained ? "#EAF3DE" : isToday ? "#534AB7" : "#F0EEE9";
             const labelColor = d.trained ? "#3B6D11" : isToday ? "#534AB7" : "#888780";
             return (

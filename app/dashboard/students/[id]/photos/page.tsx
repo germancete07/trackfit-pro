@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/Button";
 import { ProgressPhotos } from "@/components/student/ProgressPhotos";
+import { withSignedPhotoUrls } from "@/lib/progressPhotos";
 
 export default async function StudentPhotosPage({ params }: { params: { id: string } }) {
   const supabase = await createClient();
@@ -32,7 +33,7 @@ export default async function StudentPhotosPage({ params }: { params: { id: stri
         <h1 className="text-lg font-black text-gray-900 truncate">{student.full_name}</h1>
       </div>
 
-      <ProgressPhotos photos={photos ?? []} studentId={params.id} readOnly />
+      <ProgressPhotos photos={await withSignedPhotoUrls(supabase, photos)} studentId={params.id} readOnly />
     </div>
   );
 }

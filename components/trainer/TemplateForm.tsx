@@ -13,7 +13,7 @@ import { useTheme } from "@/components/shared/ThemeProvider";
 import { cn } from "@/lib/utils";
 import {
   parseRepsText, formatTargetsToReps, isValidTargetRep,
-  formatTargetsToSecondsText, isValidTargetSeconds,
+  formatTargetsToSecondsText, isValidTargetSeconds, REPS_RANGE, SECONDS_RANGE,
 } from "@/lib/repsParsing";
 import type { SessionTemplate, TemplateExercise } from "@/lib/types";
 
@@ -475,7 +475,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
                 </div>
               )}
               {ex.target_reps.some(v => !isValidTargetRep(v)) && (
-                <p className="text-xs font-medium text-red-500 dark:text-red-400">Las reps objetivo deben estar entre 6 y 20.</p>
+                <p className="text-xs font-medium text-red-500 dark:text-red-400">Las reps objetivo deben estar entre {REPS_RANGE.min} y {REPS_RANGE.max}.</p>
               )}
             </div>
           ) : (
@@ -495,7 +495,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
                 </div>
               )}
               {ex.target_seconds.some(v => !isValidTargetSeconds(v)) && (
-                <p className="text-xs font-medium text-red-500 dark:text-red-400">El tiempo objetivo debe estar entre 5 y 60 segundos.</p>
+                <p className="text-xs font-medium text-red-500 dark:text-red-400">El tiempo objetivo debe estar entre {SECONDS_RANGE.min} y {SECONDS_RANGE.max} segundos.</p>
               )}
             </div>
           )}
@@ -925,7 +925,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         ex.measure_type === "reps" ? ex.target_reps.some(v => !isValidTargetRep(v)) : ex.target_seconds.some(v => !isValidTargetSeconds(v))
       );
       if (outOfRange) {
-        const rangeMsg = outOfRange.measure_type === "reps" ? "las reps objetivo deben estar entre 6 y 20" : "el tiempo objetivo debe estar entre 5 y 60 segundos";
+        const rangeMsg = outOfRange.measure_type === "reps" ? `las reps objetivo deben estar entre ${REPS_RANGE.min} y ${REPS_RANGE.max}` : `el tiempo objetivo debe estar entre ${SECONDS_RANGE.min} y ${SECONDS_RANGE.max} segundos`;
         setError(`"${outOfRange.name || "Ejercicio"}" en "${day.name}": ${rangeMsg}.`);
         return;
       }

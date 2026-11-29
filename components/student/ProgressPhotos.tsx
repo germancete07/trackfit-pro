@@ -9,6 +9,7 @@ import { useToast } from "@/components/shared/ToastProvider";
 import { savePhotoAction, deletePhotoAction } from "@/app/dashboard/progress-photos/actions";
 import { cn } from "@/lib/utils";
 import type { ProgressPhoto } from "@/lib/types";
+import { todayAR } from "@/lib/dates";
 
 const TYPES = [
   { value: "front", label: "Frente" },
@@ -39,7 +40,7 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
   const [photos, setPhotos] = useState(initial);
   const [uploading, setUploading] = useState(false);
   const [photoType, setPhotoType] = useState<PhotoType>("front");
-  const [takenAt, setTakenAt] = useState(() => new Date().toISOString().split("T")[0]);
+  const [takenAt, setTakenAt] = useState(() => todayAR());
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compareB, setCompareB] = useState<string | null>(null);
   const [tab, setTab] = useState<"gallery" | "compare">("gallery");
@@ -77,8 +78,7 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
       return;
     }
 
-    const { data: urlData } = supabase.storage.from("progress-photos").getPublicUrl(path);
-    const result = await savePhotoAction(urlData.publicUrl, photoType, takenAt);
+    const result = await savePhotoAction(path, photoType, takenAt);
 
     if (result?.error) {
       // DB save failed — clean up the orphaned file in Storage
@@ -94,7 +94,11 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
 
   async function handleDelete(photo: ProgressPhoto) {
     if (!confirm("¿Eliminar esta foto?")) return;
-    await deletePhotoAction(photo.id, photo.photo_url);
+    const result = await deletePhotoAction(photo.id);
+    if (result?.error) {
+      showToast(result.error, "error");
+      return;
+    }
     setPhotos(prev => prev.filter(p => p.id !== photo.id));
     showToast("Foto eliminada");
   }
@@ -191,7 +195,7 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
                       <div key={type} className="aspect-[3/4] rounded-xl overflow-hidden bg-gray-100 relative group">
                         {photo ? (
                           <>
-                            <Image src={photo.photo_url} alt={label} fill sizes="33vw" className="object-cover" loading="lazy" />
+                            <Image src={photo.photo_url} alt={label} fill unoptimized sizes="33vw" className="object-cover" loading="lazy" />
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-end justify-between p-1.5 opacity-0 group-hover:opacity-100">
                               <span className="text-[10px] font-bold text-white bg-black/40 px-1.5 py-0.5 rounded-full">{label}</span>
                               {!readOnly && (
@@ -264,13 +268,13 @@ export function ProgressPhotos({ photos: initial, studentId, readOnly = false }:
                         <div className="grid grid-cols-2 gap-2">
                           <div className="aspect-[3/4] rounded-xl overflow-hidden bg-gray-100 relative">
                             {photoA
-                              ? <Image src={photoA.photo_url} alt={`${label} ${compareA}`} fill sizes="50vw" className="object-cover" loading="lazy" />
+                              ? <Image src={photoA.photo_url} alt={`${label} ${compareA}`} fill unoptimized sizes="50vw" className="object-cover" loading="lazy" />
                               : <div className="w-full h-full flex items-center justify-center"><span className="text-xs text-gray-500">Sin foto</span></div>}
                             <span className="absolute top-1.5 left-1.5 text-[9px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded-full">{compareA}</span>
                           </div>
                           <div className="aspect-[3/4] rounded-xl overflow-hidden bg-gray-100 relative">
                             {photoB
-                              ? <Image src={photoB.photo_url} alt={`${label} ${compareB}`} fill sizes="50vw" className="object-cover" loading="lazy" />
+                              ? <Image src={photoB.photo_url} alt={`${label} ${compareB}`} fill unoptimized sizes="50vw" className="object-cover" loading="lazy" />
                               : <div className="w-full h-full flex items-center justify-center"><span className="text-xs text-gray-500">Sin foto</span></div>}
                             <span className="absolute top-1.5 left-1.5 text-[9px] font-bold text-white bg-black/50 px-1.5 py-0.5 rounded-full">{compareB}</span>
                           </div>

@@ -14,18 +14,22 @@ export function formatTargetsToReps(targets: number[]): string {
   return targets.join("-");
 }
 
-/** Valid range for a trainer-defined target rep value (routine builder). */
-export function isValidTargetRep(n: number): boolean {
-  return Number.isInteger(n) && n >= 6 && n <= 20;
+/** Rangos válidos, iguales para el objetivo y para lo que carga el alumno. */
+export const REPS_RANGE = { min: 1, max: 30 } as const;
+export const SECONDS_RANGE = { min: 3, max: 300 } as const;
+
+function inRange(n: number, range: { min: number; max: number }): boolean {
+  return Number.isInteger(n) && n >= range.min && n <= range.max;
 }
 
-/**
- * Valid range for a student-logged actual rep value. Lower floor than
- * isValidTargetRep — a student can fail a set below the prescribed target
- * (e.g. target 8, actually did 4 before failing) and that must be loggable.
- */
+/** Valid trainer-defined target rep value (routine builder). */
+export function isValidTargetRep(n: number): boolean {
+  return inRange(n, REPS_RANGE);
+}
+
+/** Valid student-logged actual rep value. */
 export function isValidActualRep(n: number): boolean {
-  return Number.isInteger(n) && n >= 4 && n <= 20;
+  return inRange(n, REPS_RANGE);
 }
 
 /**
@@ -41,16 +45,12 @@ export function formatTargetsToSecondsText(targets: number[]): string {
   return targets.map(t => `${t}″`).join("-");
 }
 
-/** Valid range for a trainer-defined target hold time, in seconds (routine builder). */
+/** Valid trainer-defined target hold time, in seconds (routine builder). */
 export function isValidTargetSeconds(n: number): boolean {
-  return Number.isInteger(n) && n >= 5 && n <= 60;
+  return inRange(n, SECONDS_RANGE);
 }
 
-/**
- * Valid range for a student-logged actual hold time, in seconds. Lower floor
- * than isValidTargetSeconds — a student can fail a hold below the
- * prescribed target and that must be loggable.
- */
+/** Valid student-logged actual hold time, in seconds. */
 export function isValidActualSeconds(n: number): boolean {
-  return Number.isInteger(n) && n >= 3 && n <= 60;
+  return inRange(n, SECONDS_RANGE);
 }

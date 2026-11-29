@@ -7,8 +7,9 @@ import { Card } from "@/components/ui/Card";
 import { useToast } from "@/components/shared/ToastProvider";
 import { addMeasurementAction, deleteMeasurementAction } from "@/app/dashboard/students/[id]/measurements/actions";
 import type { BodyMeasurement } from "@/lib/types";
+import { todayAR } from "@/lib/dates";
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayAR();
 
 const FIELDS = [
   { key: "weight_kg", label: "Peso (kg)", placeholder: "75.5" },

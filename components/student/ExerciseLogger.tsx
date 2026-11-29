@@ -10,7 +10,7 @@ import { useTimer } from "@/components/shared/TimerContext";
 import { SessionComplete } from "@/components/student/SessionComplete";
 import { finishSessionAction, getPrevMaxAction, notifyPRAction } from "@/app/dashboard/my-sessions/actions";
 import { Modal } from "@/components/ui/Modal";
-import { parseRepsText, isValidActualRep, isValidActualSeconds } from "@/lib/repsParsing";
+import { parseRepsText, isValidActualRep, isValidActualSeconds, REPS_RANGE, SECONDS_RANGE } from "@/lib/repsParsing";
 import type { Exercise, Session } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -229,7 +229,7 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       const validNow = isTimeMode ? isValidActualSeconds(r) : isValidActualRep(r);
       if (!current.reps.trim() || !validNow) {
         showToast(
-          isTimeMode ? "Ingresá un tiempo válido (3 a 60 segundos) antes de tildar la serie" : "Ingresá reps válidas (4 a 20) antes de tildar la serie",
+          isTimeMode ? `Ingresá un tiempo válido (${SECONDS_RANGE.min} a ${SECONDS_RANGE.max} segundos) antes de tildar la serie` : `Ingresá reps válidas (${REPS_RANGE.min} a ${REPS_RANGE.max}) antes de tildar la serie`,
           "error"
         );
         return;
@@ -431,8 +431,8 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
             type="number"
             inputMode="numeric"
             step="1"
-            min={isTimeMode ? 3 : 4}
-            max={isTimeMode ? 60 : 20}
+            min={isTimeMode ? SECONDS_RANGE.min : REPS_RANGE.min}
+            max={isTimeMode ? SECONDS_RANGE.max : REPS_RANGE.max}
             value={s.reps}
             onChange={e => updateSetReps(exId, setIdx, e.target.value)}
             className={cn(

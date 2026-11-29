@@ -79,12 +79,10 @@ export async function updateGlobalExerciseAction(id: string, data: LibraryExerci
 
   const admin = createAdminClient();
 
-  // Check 1: es admin. Mismo doble-check que requireAdmin() en app/admin/actions.ts —
-  // is_admin puede no estar seteado en todas las filas históricas, el email hardcodeado es
-  // el fallback ya establecido en el proyecto para el admin único.
+  // Check 1: es admin (solo por is_admin, columna protegida desde migration_v39).
   const { data: profile } = await admin
-    .from("profiles").select("is_admin, email").eq("id", user.id).single();
-  if (!profile?.is_admin && profile?.email !== "gerkann@gmail.com") {
+    .from("profiles").select("is_admin").eq("id", user.id).single();
+  if (!profile?.is_admin) {
     return { error: "No autorizado" };
   }
 

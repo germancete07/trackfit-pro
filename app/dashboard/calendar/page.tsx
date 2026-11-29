@@ -3,10 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
 import { MonthlyCalendar } from "@/components/student/MonthlyCalendar";
 import { TrainerCalendar, type CalendarSession } from "@/components/trainer/TrainerCalendar";
+import { localDateStr, todayAR } from "@/lib/dates";
 
-function toLocalStr(d: Date) {
-  return d.toISOString().split("T")[0];
-}
+const toLocalStr = localDateStr;
 
 export default async function CalendarPage({
   searchParams,
@@ -23,7 +22,7 @@ export default async function CalendarPage({
 
   // ── Trainer calendar ────────────────────────────────────────────────────
   if (profile.role === "trainer") {
-    const today = toLocalStr(new Date());
+    const today = todayAR();
     const currentMonth = searchParams.month ?? today.slice(0, 7); // "YYYY-MM"
 
     // Calculate grid date range (Mon–Sun grid that covers the full month)

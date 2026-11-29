@@ -1,5 +1,6 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
+import { inviteStudentAction as inviteStudent } from "@/app/dashboard/students/actions";
 import { revalidatePath } from "next/cache";
 
 export async function updateSpaceNameAction(spaceName: string) {
@@ -18,26 +19,13 @@ export async function updateSpaceNameAction(spaceName: string) {
 }
 
 export async function inviteStudentAction(email: string, fullName: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  const formData = new FormData();
+  formData.set("email", email);
+  formData.set("fullName", fullName);
 
-  const { data: profile } = await supabase
-    .from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "trainer") return { error: "Solo los entrenadores pueden invitar alumnos" };
-
-  const { createAdminClient } = await import("@/lib/supabase/admin");
-  const admin = createAdminClient();
-
-  const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: {
-      full_name: fullName.trim(),
-      role: "student",
-      trainer_id: user.id,
-    },
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://trackfit-pro.vercel.app"}/dashboard`,
-  });
-
-  if (error) return { error: error.message };
-  return { success: true };
+  const result = await inviteStudent(formData);
+  if (result?.error?.startsWith("PLAN_LIMIT:")) {
+    return { error: "Llegaste al límite de alumnos de tu plan. Mejorá tu plan para invitar más." };
+  }
+  return result;
 }

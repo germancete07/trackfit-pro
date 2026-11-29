@@ -38,3 +38,10 @@ next-env.d.ts
 
 .vercel
 
+
+.playwright-mcp/
+
+# herramientas locales de agentes
+.agents/
+.mcp.json
+skills-lock.json

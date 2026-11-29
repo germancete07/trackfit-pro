@@ -8,6 +8,7 @@ import { useToast } from "@/components/shared/ToastProvider";
 import {
   createLibraryExerciseAction,
   updateLibraryExerciseAction,
+  updateGlobalExerciseAction,
   deleteLibraryExerciseAction,
 } from "@/app/dashboard/library/actions";
 import { cn } from "@/lib/utils";
@@ -31,21 +32,27 @@ const EMPTY_FORM = {
   level: 2, youtube_url: "", description: "",
 };
 
-interface Props { exercises: ExerciseLibraryItem[]; trainerId: string; }
+interface Props { exercises: ExerciseLibraryItem[]; trainerId: string; isAdmin: boolean; }
 
 // ── Exercise card ─────────────────────────────────────────────────────────────
 
-function ExerciseCard({ ex, trainerId, onEdit }: {
-  ex: ExerciseLibraryItem; trainerId: string; onEdit: (ex: ExerciseLibraryItem) => void;
+function ExerciseCard({ ex, trainerId, isAdmin, onEdit }: {
+  ex: ExerciseLibraryItem; trainerId: string; isAdmin: boolean; onEdit: (ex: ExerciseLibraryItem) => void;
 }) {
   const cat = getCategoryInfo(ex.category ?? "");
   const subLabel = ex.category && ex.subcategory
     ? getSubcategoryLabel(ex.category, ex.subcategory) : null;
   const lv = levelInfo(ex.level);
   const isOwn = !ex.is_global && ex.trainer_id === trainerId;
+  // El admin puede editar cualquier ejercicio global (además de los propios) — nunca los
+  // privados de otros trainers. ex.is_global && isAdmin, no is_global solo: sin isAdmin esto
+  // no debe habilitar nada distinto de lo que ya veía cualquier trainer no-admin.
+  const canEditShared = ex.is_global && isAdmin;
+  const canEdit = isOwn || canEditShared;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 flex flex-col gap-3 shadow-sm">
+    <div className="rounded-2xl p-4 flex flex-col gap-3 shadow-sm"
+      style={{ background: "var(--card-bg)", border: "0.5px solid var(--card-border)" }}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-gray-900 leading-tight">{ex.name}</p>
@@ -53,9 +60,12 @@ function ExerciseCard({ ex, trainerId, onEdit }: {
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {isOwn && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-600">Mío</span>}
-          {isOwn && (
+          {/* "Compartida", no "Mío" — sería falso, este ejercicio no es del admin, es de todos.
+              Solo el admin ve este badge; el resto de los trainers ve el global igual que hoy. */}
+          {canEditShared && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Compartida</span>}
+          {canEdit && (
             <button onClick={() => onEdit(ex)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white/70 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
               </svg>
@@ -83,7 +93,7 @@ function ExerciseCard({ ex, trainerId, onEdit }: {
 
       {ex.youtube_url && (
         <a href={ex.youtube_url} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-red-700 transition-colors">
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors">
           <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M19.59 6.69a4.83 4.83 0 01-3.77-2.75 12.64 12.64 0 00-8.45 0A4.83 4.83 0 014.41 6.69 48 48 0 003 12a48 48 0 001.41 5.31 4.83 4.83 0 003.77 2.75 12.64 12.64 0 008.45 0 4.83 4.83 0 003.77-2.75A48 48 0 0021 12a48 48 0 00-1.41-5.31zM9.75 15V9l6 3-6 3z" />
           </svg>
@@ -96,8 +106,8 @@ function ExerciseCard({ ex, trainerId, onEdit }: {
 
 // ── Exercise modal ────────────────────────────────────────────────────────────
 
-function ExerciseModal({ editing, onClose }: {
-  editing: ExerciseLibraryItem | null; onClose: () => void;
+function ExerciseModal({ editing, isAdmin, onClose }: {
+  editing: ExerciseLibraryItem | null; isAdmin: boolean; onClose: () => void;
 }) {
   const { showToast } = useToast();
   const [form, setForm] = useState(editing ? {
@@ -127,7 +137,9 @@ function ExerciseModal({ editing, onClose }: {
       youtube_url: form.youtube_url || null, description: form.description || null,
     };
     const res = editing
-      ? await updateLibraryExerciseAction(editing.id, payload)
+      ? editing.is_global && isAdmin
+        ? await updateGlobalExerciseAction(editing.id, payload)
+        : await updateLibraryExerciseAction(editing.id, payload)
       : await createLibraryExerciseAction(payload);
     setLoading(false);
     if (res && "error" in res) { showToast(res.error as string, "error"); return; }
@@ -154,13 +166,13 @@ function ExerciseModal({ editing, onClose }: {
         <div className="p-4 flex gap-2">
           {editing && (
             <button type="button" onClick={handleDelete} disabled={deleting}
-              className="text-xs font-semibold text-red-400 hover:text-red-600 px-3 py-2 transition-colors">
+              className="text-xs font-semibold text-red-400 hover:text-red-600 dark:hover:text-red-300 px-3 py-2 transition-colors">
               {deleting ? "Eliminando..." : "Eliminar"}
             </button>
           )}
           <div className="flex-1" />
           <button type="button" onClick={onClose}
-            className="text-sm font-semibold text-gray-500 hover:text-gray-700 px-4 py-2">Cancelar</button>
+            className="text-sm font-semibold text-gray-500 hover:text-gray-700 dark:hover:text-white/80 px-4 py-2">Cancelar</button>
           <Button size="sm" onClick={handleSave} loading={loading} disabled={!form.name.trim()}>
             {editing ? "Guardar" : "Crear ejercicio"}
           </Button>
@@ -242,7 +254,7 @@ function ExerciseModal({ editing, onClose }: {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-export function ExerciseLibrary({ exercises, trainerId }: Props) {
+export function ExerciseLibrary({ exercises, trainerId, isAdmin }: Props) {
   const [activeCat, setActiveCat] = useState<string | null>(null);
   const [activeSub, setActiveSub] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -298,12 +310,12 @@ export function ExerciseLibrary({ exercises, trainerId }: Props) {
       {!isSearching && (activeCat || activeSub) && (
         <div className="flex items-center gap-1 text-xs font-semibold flex-wrap">
           <button onClick={() => { setActiveCat(null); setActiveSub(null); }}
-            className="text-brand-600 hover:underline">Biblioteca</button>
+            className="text-brand-600 dark:text-brand-300 hover:underline">Biblioteca</button>
           {activeCat && currentCat && (
             <>
               <span className="text-gray-300">›</span>
               <button onClick={() => setActiveSub(null)}
-                className={cn(activeSub ? "text-brand-600 hover:underline" : "text-gray-700")}>
+                className={cn(activeSub ? "text-brand-600 dark:text-brand-300 hover:underline" : "text-gray-700")}>
                 {currentCat.emoji} {currentCat.label}
               </button>
             </>
@@ -363,14 +375,14 @@ export function ExerciseLibrary({ exercises, trainerId }: Props) {
           <div className="text-center py-10 flex flex-col items-center gap-3">
             <p className="text-sm text-gray-400">Sin resultados.</p>
             <button onClick={() => { setEditingEx(null); setShowModal(true); }}
-              className="text-sm font-semibold text-brand-600 hover:text-brand-800 transition-colors">
+              className="text-sm font-semibold text-brand-600 dark:text-brand-300 hover:text-brand-800 dark:hover:text-brand-200 transition-colors">
               + Crear nuevo ejercicio
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {listedExercises.map(ex => (
-              <ExerciseCard key={ex.id} ex={ex} trainerId={trainerId}
+              <ExerciseCard key={ex.id} ex={ex} trainerId={trainerId} isAdmin={isAdmin}
                 onEdit={ex2 => { setEditingEx(ex2); setShowModal(true); }} />
             ))}
           </div>
@@ -378,7 +390,7 @@ export function ExerciseLibrary({ exercises, trainerId }: Props) {
       )}
 
       {showModal && (
-        <ExerciseModal editing={editingEx}
+        <ExerciseModal editing={editingEx} isAdmin={isAdmin}
           onClose={() => { setShowModal(false); setEditingEx(null); }} />
       )}
     </div>

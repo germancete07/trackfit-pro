@@ -194,6 +194,17 @@ await deny("entrenador no cambia el origen de su alumno", () => U(A, "update pro
 await deny("origen inválido rechazado", () => SVC("update profiles set signup_source='inventado' where id=$1 returning id", [solo2]));
 await allow("el servidor sí marca el origen", () => SVC("update profiles set signup_source='self' where id=$1 returning id", [solo2]));
 
+// ── v46: límite de intentos del alta
+for (let k = 0; k < 2; k++) await load("supabase/migration_v46.sql");
+const rl = async (key, limit = 3) => (await one("select consume_rate_limit('signup',$1,$2) c", [key, limit])).c;
+check("deja pasar hasta el tope", JSON.stringify([await rl("ip-a"), await rl("ip-a"), await rl("ip-a")]) === "[true,true,true]");
+check("corta pasado el tope", (await rl("ip-a")) === false);
+check("otra IP no se ve afectada", (await rl("ip-b")) === true);
+check("el rechazo no sigue sumando", (await one("select count from rate_limits where bucket='signup' and key='ip-a'")).count === 3);
+check("sin key no pasa", (await rl("")) === false);
+await deny("cupo de alta no invocable por usuarios", () => U(a1, "select consume_rate_limit('signup','x',9)"));
+await deny("tabla de cupos no legible", () => U(a1, "select * from rate_limits"));
+
 // ── Borrar un entrenador conserva el historial
 await db.query("delete from auth.users where id=$1", [A]);
 check("historial sobrevive al borrado del entrenador", (await one("select count(*)::int c from exercise_logs where student_id=$1", [a1])).c === 1

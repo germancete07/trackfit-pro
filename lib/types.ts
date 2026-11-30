@@ -1,5 +1,15 @@
 export type Role = "trainer" | "student";
 
+/**
+ * Objetivo de entrenamiento. Replica el CHECK de la base
+ * (`profiles_fitness_goal_check` y `session_templates_goal_check`, migrations
+ * v41/v42): si se agrega un valor acá, hay que agregarlo también en el CHECK.
+ */
+export type TrainingGoal = "hipertrofia" | "fuerza" | "recomposicion" | "resistencia";
+
+/** Nivel. Replica `session_templates_level_check` (v41). */
+export type TrainingLevel = "beginner" | "intermediate" | "advanced";
+
 export interface Profile {
   id: string;
   email: string;
@@ -19,7 +29,14 @@ export interface Profile {
   sex: "male" | "female" | "prefer_not_to_say" | null;
   weight_kg: number | null;
   height_cm: number | null;
-  experience_level: "beginner" | "intermediate" | "advanced" | null;
+  experience_level: TrainingLevel | null;
+  // Perfil de onboarding (migration_v42). `fitness_onboarded_at` null = el
+  // usuario todavía no completó el wizard.
+  fitness_goal: TrainingGoal | null;
+  training_days_per_week: number | null;
+  session_minutes: number | null;
+  available_equipment: string[];
+  fitness_onboarded_at: string | null;
   theme_preference: "light" | "dark" | "system" | null;
   onboarding_completed: boolean | null;
   plan: "starter" | "pro" | "elite" | null;
@@ -52,12 +69,27 @@ export interface RoutineCategory {
 
 export interface SessionTemplate {
   id: string;
-  trainer_id: string;
+  /** Null en las rutinas oficiales de la biblioteca pública (v40 + v41). */
+  trainer_id: string | null;
   name: string;
   description: string | null;
   category_id: string | null;
   training_type: string | null;
   created_at: string;
+  // Biblioteca pública de rutinas oficiales (migration_v41).
+  // `session_templates_official_check` exige que, si `is_official`, entonces
+  // `trainer_id` sea NULL y `slug`, `goal`, `level` y `days_per_week` no lo sean.
+  // Sólo se ven con las dos banderas en true (policy `templates_official_read`),
+  // y sólo se escriben con service role: no hay policy de escritura, a propósito.
+  is_official: boolean;
+  is_published: boolean;
+  slug: string | null;
+  goal: TrainingGoal | null;
+  level: TrainingLevel | null;
+  days_per_week: number | null;
+  duration_minutes: number | null;
+  default_weeks: number | null;
+  equipment: string[];
   template_exercises?: TemplateExercise[];
   routine_days?: RoutineDay[];
   routine_categories?: RoutineCategory | null;

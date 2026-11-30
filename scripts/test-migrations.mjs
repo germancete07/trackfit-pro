@@ -182,6 +182,18 @@ const obj = "select id from storage.objects where bucket_id='progress-photos'";
 await allow("foto: dueño", () => U(a1, obj)); await allow("foto: su entrenador", () => U(A, obj));
 await deny("foto: otro alumno", () => U(a2, obj)); await deny("foto: otro entrenador", () => U(B, obj)); await deny("foto: anónimo", () => as("anon", null, obj));
 
+// ── v45: origen del alta
+for (let k = 0; k < 2; k++) await load("supabase/migration_v45.sql");
+const src = async (id) => (await one("select signup_source s from profiles where id=$1", [id])).s;
+check("backfill: entrenador = self", (await src(A)) === "self");
+check("backfill: alumno invitado = trainer_invite", (await src(a1)) === "trainer_invite");
+// solo2 nunca se vincula: representa al alumno que llegó por su cuenta.
+check("backfill: alumno sin entrenador queda sin origen", (await src(solo2)) === null);
+await deny("alumno no cambia su origen", () => U(a1, "update profiles set signup_source='self' where id=$1 returning id", [a1]));
+await deny("entrenador no cambia el origen de su alumno", () => U(A, "update profiles set signup_source='self' where id=$1 returning id", [a1]));
+await deny("origen inválido rechazado", () => SVC("update profiles set signup_source='inventado' where id=$1 returning id", [solo2]));
+await allow("el servidor sí marca el origen", () => SVC("update profiles set signup_source='self' where id=$1 returning id", [solo2]));
+
 // ── Borrar un entrenador conserva el historial
 await db.query("delete from auth.users where id=$1", [A]);
 check("historial sobrevive al borrado del entrenador", (await one("select count(*)::int c from exercise_logs where student_id=$1", [a1])).c === 1

@@ -2,11 +2,15 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Routes only accessible to trainers — students are redirected to /dashboard
+//
+// `/dashboard/calendar` NO va acá: la página tiene rama de entrenador y rama de
+// alumno (ver app/dashboard/calendar/page.tsx), y el nav de alumno la linkea.
+// Mientras estuvo en esta lista, el alumno hacía clic y rebotaba a /dashboard,
+// así que su calendario era inalcanzable. Si una ruta sirve a los dos roles, el
+// gate va en la página, no acá.
 const TRAINER_ONLY_PREFIXES = [
   "/dashboard/students",
   "/dashboard/routines",
-  "/dashboard/calendar",
-  "/dashboard/exercises",
   "/admin",
 ];
 

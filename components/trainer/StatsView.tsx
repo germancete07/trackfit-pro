@@ -115,6 +115,7 @@ function WeeklyBarChart({ data }: { data: WeekDay[] }) {
               {/* count label above bar */}
               {d.thisWeek > 0 && (
                 <text
+                  className="tabular-nums"
                   x={centerX + gap / 2 + barW / 2}
                   y={thisY - 3}
                   textAnchor="middle"
@@ -173,13 +174,13 @@ export function StatsView({
         {/* Row 1: alumnos + sesiones */}
         <div className="grid grid-cols-2 gap-3">
           <Card padding="md" className="flex flex-col gap-1">
-            <p className="text-3xl font-black text-brand-600 leading-none">{totalStudents}</p>
+            <p className="text-3xl font-black tabular-nums text-brand-600 leading-none">{totalStudents}</p>
             <p className="text-xs text-gray-500 font-medium">Alumnos activos</p>
           </Card>
           <Card padding="md" className="flex flex-col gap-1">
             <div className="flex items-end gap-2">
-              <p className="text-3xl font-black text-green-600 leading-none">{sessionsThisWeek}</p>
-              <p className="text-base font-bold text-gray-400 leading-none mb-0.5">/ {sessionsThisMonth}</p>
+              <p className="text-3xl font-black tabular-nums text-green-600 leading-none">{sessionsThisWeek}</p>
+              <p className="text-base font-bold tabular-nums text-gray-400 leading-none mb-0.5">/ {sessionsThisMonth}</p>
             </div>
             <p className="text-xs text-gray-500 font-medium">Sesiones semana / mes</p>
           </Card>
@@ -235,7 +236,7 @@ export function StatsView({
             </svg>
           </div>
           <div>
-            <p className="text-2xl font-black text-purple-700 leading-none">{totalExercises.toLocaleString("es")}</p>
+            <p className="text-2xl font-black tabular-nums text-purple-700 leading-none">{totalExercises.toLocaleString("es")}</p>
             <p className="text-xs text-gray-500 font-medium mt-0.5">Ejercicios registrados en total</p>
           </div>
         </Card>

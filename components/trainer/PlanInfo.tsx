@@ -94,8 +94,8 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
           </div>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-black text-gray-900">{used}</p>
-          <p className="text-xs text-gray-400">de {onTrial ? "∞" : planDef.maxStudents} alumnos</p>
+          <p className="text-2xl font-black tabular-nums text-gray-900">{used}</p>
+          <p className="text-xs tabular-nums text-gray-400">de {onTrial ? "∞" : planDef.maxStudents} alumnos</p>
         </div>
       </div>
 
@@ -113,7 +113,7 @@ export function PlanInfo({ plan, trialEndsAt, planExpiresAt, activeStudents, mpP
               }}
             />
           </div>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs tabular-nums text-gray-400">
             {used} / {planDef.maxStudents} alumnos
             {nearLimit && <span className="ml-2 font-semibold text-amber-600">· Cerca del límite</span>}
           </p>

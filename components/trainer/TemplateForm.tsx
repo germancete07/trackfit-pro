@@ -475,7 +475,7 @@ const ExerciseRow = React.memo(function ExerciseRow({
                 </div>
               )}
               {ex.target_reps.some(v => !isValidTargetRep(v)) && (
-                <p className="text-xs font-medium text-red-500 dark:text-red-400">Las reps objetivo deben estar entre 6 y 20.</p>
+                <p className="text-xs font-medium text-red-500 dark:text-red-400">Las reps objetivo deben estar entre 6 y 25.</p>
               )}
             </div>
           ) : (
@@ -925,7 +925,7 @@ export function TemplateForm({ template, defaultCategoryId }: Props) {
         ex.measure_type === "reps" ? ex.target_reps.some(v => !isValidTargetRep(v)) : ex.target_seconds.some(v => !isValidTargetSeconds(v))
       );
       if (outOfRange) {
-        const rangeMsg = outOfRange.measure_type === "reps" ? "las reps objetivo deben estar entre 6 y 20" : "el tiempo objetivo debe estar entre 5 y 60 segundos";
+        const rangeMsg = outOfRange.measure_type === "reps" ? "las reps objetivo deben estar entre 6 y 25" : "el tiempo objetivo debe estar entre 5 y 60 segundos";
         setError(`"${outOfRange.name || "Ejercicio"}" en "${day.name}": ${rangeMsg}.`);
         return;
       }

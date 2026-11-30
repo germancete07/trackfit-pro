@@ -16,7 +16,7 @@ export function formatTargetsToReps(targets: number[]): string {
 
 /** Valid range for a trainer-defined target rep value (routine builder). */
 export function isValidTargetRep(n: number): boolean {
-  return Number.isInteger(n) && n >= 6 && n <= 20;
+  return Number.isInteger(n) && n >= 6 && n <= 25;
 }
 
 /**
@@ -25,7 +25,7 @@ export function isValidTargetRep(n: number): boolean {
  * (e.g. target 8, actually did 4 before failing) and that must be loggable.
  */
 export function isValidActualRep(n: number): boolean {
-  return Number.isInteger(n) && n >= 4 && n <= 20;
+  return Number.isInteger(n) && n >= 4 && n <= 25;
 }
 
 /**

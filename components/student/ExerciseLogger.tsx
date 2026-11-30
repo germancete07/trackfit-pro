@@ -229,7 +229,7 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
       const validNow = isTimeMode ? isValidActualSeconds(r) : isValidActualRep(r);
       if (!current.reps.trim() || !validNow) {
         showToast(
-          isTimeMode ? "Ingresá un tiempo válido (3 a 60 segundos) antes de tildar la serie" : "Ingresá reps válidas (4 a 20) antes de tildar la serie",
+          isTimeMode ? "Ingresá un tiempo válido (3 a 60 segundos) antes de tildar la serie" : "Ingresá reps válidas (4 a 25) antes de tildar la serie",
           "error"
         );
         return;
@@ -432,7 +432,7 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName }
             inputMode="numeric"
             step="1"
             min={isTimeMode ? 3 : 4}
-            max={isTimeMode ? 60 : 20}
+            max={isTimeMode ? 60 : 25}
             value={s.reps}
             onChange={e => updateSetReps(exId, setIdx, e.target.value)}
             className={cn(

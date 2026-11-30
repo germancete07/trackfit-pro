@@ -83,7 +83,7 @@ export function TrainerOnboardingModal({ userId, initialSpaceName }: Props) {
             <div className="flex flex-col gap-4">
               <div>
                 <h2 className="text-xl font-black text-gray-900 dark:text-white">
-                  ¡Bienvenido a TrackFit! 👋
+                  Te damos la bienvenida a TrackFit
                 </h2>
                 <p className="text-sm text-gray-500 dark:text-white/50 mt-1">
                   Personalizá tu espacio en segundos.

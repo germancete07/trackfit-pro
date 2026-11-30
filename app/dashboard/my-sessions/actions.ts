@@ -1,6 +1,8 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { mondayOf, todayAR } from "@/lib/dates";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function finishSessionAction(sessionId: string) {
   const supabase = await createClient();
@@ -34,12 +36,20 @@ export async function finishSessionAction(sessionId: string) {
       .neq("id", sessionId)
       .in("status", ["pending", "active"]); // exclude cancelled and already completed
 
-    if (remaining && remaining.length === 0) {
-      await supabase
+    const cycleDone = remaining !== null && remaining.length === 0;
+    if (cycleDone) {
+      // El alumno no tiene policy de UPDATE sobre asignaciones de su entrenador:
+      // va con admin client, filtrando por el alumno de la sesión ya validada.
+      await createAdminClient()
         .from("routine_assignments")
         .update({ status: "completed" })
-        .eq("id", session.assignment_id);
+        .eq("id", session.assignment_id)
+        .eq("student_id", user.id)
+        .eq("status", "active");
+    }
 
+    // Sin entrenador no hay a quién avisarle
+    if (cycleDone && session.trainer_id) {
       const { data: assignment } = await supabase
         .from("routine_assignments")
         .select("session_templates(name)")
@@ -71,7 +81,7 @@ export async function rescheduleSessionAction(sessionId: string, newDate: string
   if (!user) return { error: "No autenticado" };
 
   // Validate new date is not in the past
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayAR();
   if (newDate < today) return { error: "No podés mover una rutina al pasado" };
 
   const { data: session } = await supabase
@@ -86,13 +96,7 @@ export async function rescheduleSessionAction(sessionId: string, newDate: string
 
   // Only allow rescheduling sessions from current week onward
   const sessionDate = session.scheduled_date as string;
-  const currentWeekMonday = (() => {
-    const d = new Date();
-    const dow = d.getDay();
-    const mon = new Date(d);
-    mon.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
-    return mon.toISOString().split("T")[0];
-  })();
+  const currentWeekMonday = mondayOf(today);
 
   if (sessionDate < currentWeekMonday) {
     return { error: "Solo podés reagendar rutinas de la semana actual o futura" };
@@ -133,43 +137,7 @@ export async function rescheduleSessionAction(sessionId: string, newDate: string
 
 // ─── Personal Record actions ──────────────────────────────────────────────
 
-export async function getPrevMaxAction(exerciseName: string): Promise<number> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return 0;
-
-  // Get all session IDs for this student
-  const { data: sessions } = await supabase
-    .from("sessions")
-    .select("id")
-    .eq("student_id", user.id);
-
-  const sessionIds = sessions?.map(s => s.id) ?? [];
-  if (sessionIds.length === 0) return 0;
-
-  // Get all exercise IDs with this name in the student's sessions
-  const { data: exercises } = await supabase
-    .from("exercises")
-    .select("id")
-    .in("session_id", sessionIds)
-    .eq("name", exerciseName);
-
-  const exIds = exercises?.map(e => e.id) ?? [];
-  if (exIds.length === 0) return 0;
-
-  // Max weight logged for any of these exercises
-  const { data: logs } = await supabase
-    .from("exercise_logs")
-    .select("weight_kg")
-    .in("exercise_id", exIds)
-    .eq("student_id", user.id)
-    .order("weight_kg", { ascending: false })
-    .limit(1);
-
-  return logs?.[0]?.weight_kg ?? 0;
-}
-
-export async function notifyPRAction(exerciseName: string, weight: number): Promise<void> {
+export async function notifyPRAction(exerciseName: string, mark: string): Promise<void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
@@ -190,8 +158,8 @@ export async function notifyPRAction(exerciseName: string, weight: number): Prom
 
   const payload = Buffer.from(
     JSON.stringify({
-      title: "¡Nuevo récord personal! 🏆",
-      body: `¡Superaste tu récord en ${exerciseName}! Nuevo PR: ${weight} kg`,
+      title: "Nuevo récord personal",
+      body: `${exerciseName.slice(0, 80)}: ${mark.slice(0, 30)}`,
       url: "/dashboard/progress",
     }),
     "utf8"

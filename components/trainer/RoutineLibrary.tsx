@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
@@ -203,7 +204,7 @@ export function RoutineLibrary({ routines, categories, students, categoryId, new
                         />
                         <div className="flex gap-1">
                           <Button size="sm" onClick={() => handleRenameFolder(cat.id)} className="flex-1 text-xs py-1">OK</Button>
-                          <Button size="sm" variant="ghost" onClick={() => setRenameId(null)} className="text-xs py-1">✕</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setRenameId(null)} className="text-xs py-1" aria-label="Cancelar"><X className="h-4 w-4" aria-hidden /></Button>
                         </div>
                       </Card>
                     ) : (

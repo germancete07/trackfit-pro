@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { TrainerManualSessionModal } from "./TrainerManualSessionModal";
+import { todayAR } from "@/lib/dates";
 
 interface Props {
   studentId: string;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 function todayStr() {
-  return new Date().toISOString().split("T")[0];
+  return todayAR();
 }
 
 export function TrainerManualSessionButton({

@@ -68,7 +68,9 @@ export async function createStudentAction(formData: FormData) {
     .eq("id", data.user.id);
 
   if (profileErr) {
-    return { error: "Usuario creado pero no se pudo asignar el entrenador: " + profileErr.message };
+    // Sin entrenador quedaría huérfano: se deshace el alta para poder reintentar
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { error: "No se pudo asignar el alumno a tu cuenta. Intentá de nuevo." };
   }
 
   revalidatePath("/dashboard/students");
@@ -77,7 +79,7 @@ export async function createStudentAction(formData: FormData) {
 
 export async function inviteStudentAction(formData: FormData) {
   const fullName = (formData.get("fullName") as string | null)?.trim();
-  const email = (formData.get("email") as string | null)?.trim();
+  const email = (formData.get("email") as string | null)?.trim().toLowerCase();
 
   if (!fullName || !email) {
     return { error: "Todos los campos son obligatorios" };
@@ -192,7 +194,7 @@ export async function updateStudentProfileAction(studentId: string, data: {
 
   const { error } = await supabase
     .from("profiles")
-    .update(data)
+    .update({ start_date: data.start_date })
     .eq("id", studentId)
     .eq("trainer_id", user.id);
 

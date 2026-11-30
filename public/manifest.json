@@ -1,29 +1,21 @@
 {
+  "id": "/",
   "name": "TrackFit Pro",
   "short_name": "TrackFit",
-  "description": "Seguimiento de entrenamiento personal",
-  "start_url": "/",
+  "description": "Tu entrenamiento, registrado y con progreso a la vista",
+  "lang": "es-AR",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#534AB7",
-  "theme_color": "#534AB7",
+  "background_color": "#0D0C14",
+  "theme_color": "#0D0C14",
   "orientation": "portrait",
+  "categories": ["health", "fitness"],
   "icons": [
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

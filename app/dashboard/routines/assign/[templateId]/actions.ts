@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { buildSessionSlots, buildSessionRows, buildExerciseRows, type RoutineDayInfo } from "@/lib/assignRoutine";
+import { todayAR } from "@/lib/dates";
 
 export type AssignmentResult =
   | { error: string }
@@ -104,7 +105,7 @@ export async function createAssignmentAction(data: {
       .update({ status: "cancelled" })
       .eq("assignment_id", oldAssignment.id)
       .in("status", ["pending", "active"])
-      .gte("scheduled_date", new Date().toISOString().split("T")[0]);
+      .gte("scheduled_date", todayAR());
     await supabase
       .from("routine_assignments")
       .update({ status: "cancelled" })
@@ -201,7 +202,7 @@ export async function cancelAssignmentAction(assignmentId: string, studentId: st
     .update({ status: "cancelled" })
     .eq("assignment_id", assignmentId)
     .in("status", ["pending", "active"])
-    .gte("scheduled_date", new Date().toISOString().split("T")[0]);
+    .gte("scheduled_date", todayAR());
 
   await supabase
     .from("routine_assignments")
@@ -294,7 +295,7 @@ export async function regenerateSessionsAction(
 
   // Only insert future slots — past completed sessions would violate the unique index
   // sessions_student_date_active_uniq (student_id, scheduled_date) WHERE status != 'cancelled'
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayAR();
   const slots = allSlots.filter(s => s.date >= today);
   if (slots.length === 0) {
     revalidatePath(`/dashboard/students/${studentId}`);
@@ -421,7 +422,7 @@ export async function updateAssignmentTrainingDaysAction(
   }));
 
   // Build all slots then keep only future ones, re-indexing cycle from completed count
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayAR();
   const allSlots = buildSessionSlots(
     assignment.start_date, newDays, assignment.total_weeks, safeDeload, numDays
   );

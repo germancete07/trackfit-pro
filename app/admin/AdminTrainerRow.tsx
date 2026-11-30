@@ -34,7 +34,7 @@ export function AdminTrainerRow({ trainer, studentCount }: Props) {
   function handlePlanChange(plan: PlanKey) {
     startTransition(async () => {
       const result = await changePlanAction(trainer.id, plan);
-      setFeedback(result.error ? `Error: ${result.error}` : "Plan actualizado ✓");
+      setFeedback(result.error ? `Error: ${result.error}` : "Plan actualizado");
       setTimeout(() => setFeedback(null), 3000);
     });
   }
@@ -42,7 +42,7 @@ export function AdminTrainerRow({ trainer, studentCount }: Props) {
   function handleExtendTrial(days: number) {
     startTransition(async () => {
       const result = await extendTrialAction(trainer.id, days);
-      setFeedback(result.error ? `Error: ${result.error}` : `Trial extendido ${days} días ✓`);
+      setFeedback(result.error ? `Error: ${result.error}` : `Trial extendido ${days} días`);
       setTimeout(() => setFeedback(null), 3000);
     });
   }

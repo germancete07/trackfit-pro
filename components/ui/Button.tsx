@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ButtonHTMLAttributes, forwardRef } from "react";
 
@@ -16,27 +17,25 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          "inline-flex items-center justify-center rounded-xl font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
+          "inline-flex items-center justify-center rounded-xl font-semibold transition-[background-color,border-color,color,transform,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
           {
-            primary: "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-md shadow-brand-500/25 hover:shadow-lg hover:shadow-brand-500/30 hover:from-brand-400 hover:to-brand-500 dark:shadow-brand-500/10 dark:hover:shadow-brand-500/20",
-            secondary: "bg-brand-50 text-brand-600 hover:bg-brand-100 border border-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20 dark:border-brand-500/30",
-            ghost: "text-gray-600 hover:bg-gray-100/80 dark:text-white/60 dark:hover:bg-white/5",
-            danger: "bg-gradient-to-b from-red-500 to-red-600 text-white shadow-md shadow-red-500/25 hover:shadow-lg dark:shadow-red-500/10",
+            primary: "bg-accent-fill text-white hover:bg-accent-fill-hover",
+            secondary: "bg-accent/10 text-accent border border-accent/25 hover:bg-accent/20",
+            ghost: "text-ink-muted hover:text-ink hover:bg-ink/5",
+            danger: "bg-red-600 text-white hover:bg-red-700",
           }[variant],
           {
-            sm: "px-3 py-1.5 text-sm gap-1.5",
-            md: "px-4 py-2.5 text-sm gap-2",
-            lg: "px-6 py-3 text-base gap-2",
+            // área táctil de 44px en pantallas táctiles, compacto con mouse
+            sm: "px-3 py-1.5 text-sm gap-1.5 [@media(pointer:coarse)]:min-h-11",
+            md: "px-4 py-2.5 min-h-11 text-sm gap-2",
+            lg: "px-6 py-3 min-h-12 text-base gap-2",
           }[size],
           className
         )}
         {...props}
       >
         {loading && (
-          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-          </svg>
+          <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
         )}
         {children}
       </button>

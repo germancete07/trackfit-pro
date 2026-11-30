@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, useTransition, useCallback } from "react";
+import { Bell } from "lucide-react";
 import Link from "next/link";
+import { NotificationIcon } from "./NotificationIcon";
 import { cn } from "@/lib/utils";
 import { markNotificationReadAction } from "@/app/dashboard/notifications/actions";
 import type { Notification } from "@/lib/types";
@@ -47,16 +49,6 @@ function notifUrl(type: Notification["type"], ref: string | null, role = "studen
     default: return "/dashboard/notifications";
   }
 }
-
-const ICONS: Record<Notification["type"], string> = {
-  session_logged: "💪",
-  correction_submitted: "🎥",
-  correction_reviewed: "✅",
-  assignment_completed: "🏁",
-  session_rescheduled: "📅",
-  message_received: "💬",
-  routine_assigned: "📋",
-};
 
 export function NotificationBell({ count, notifications, userRole = "student" }: Props) {
   const [open, setOpen] = useState(false);
@@ -138,16 +130,14 @@ export function NotificationBell({ count, notifications, userRole = "student" }:
         ref={buttonRef}
         onClick={() => setOpen(v => !v)}
         className={cn(
-          "relative h-8 w-8 rounded-full flex items-center justify-center transition-colors",
-          unread > 0 ? "text-brand-500 bg-brand-50 hover:bg-brand-100" : "text-gray-400 hover:bg-gray-100"
+          "relative h-11 w-11 rounded-xl flex items-center justify-center transition-colors hover:bg-ink/5",
+          unread > 0 ? "text-accent" : "text-ink-muted hover:text-ink"
         )}
         aria-label="Notificaciones"
       >
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-        </svg>
+        <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+          <span className="absolute right-1 top-1 h-4 w-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -209,7 +199,7 @@ function NotifPanel({
       <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-50">
         {notifs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-center">
-            <span className="text-3xl mb-2">🔔</span>
+            <Bell className="mb-3 h-9 w-9 text-ink-muted" aria-hidden />
             <p className="text-sm text-gray-400">Sin notificaciones</p>
           </div>
         ) : (
@@ -223,7 +213,7 @@ function NotifPanel({
                 !n.read && "bg-brand-50/50"
               )}
             >
-              <span className="text-lg leading-none flex-shrink-0 mt-0.5">{ICONS[n.type]}</span>
+              <NotificationIcon type={n.type} />
               <div className="flex-1 min-w-0">
                 <p className={cn("text-sm leading-snug", n.read ? "text-gray-600" : "text-gray-900 font-medium")}>
                   {n.message}
@@ -243,7 +233,7 @@ function NotifPanel({
           onClick={onClose}
           className="block text-center text-xs font-semibold text-brand-500 hover:text-brand-600"
         >
-          Ver todas →
+          Ver todas
         </Link>
       </div>
     </>

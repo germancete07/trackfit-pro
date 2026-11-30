@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
 import { ProgressPhotos } from "@/components/student/ProgressPhotos";
+import { withSignedPhotoUrls } from "@/lib/progressPhotos";
 
 export default async function ProgressPhotosPage() {
   const supabase = await createClient();
@@ -21,7 +22,7 @@ export default async function ProgressPhotosPage() {
   return (
     <div className="px-4 py-5 flex flex-col gap-4">
       <h1 className="text-xl font-black text-gray-900">Fotos de progreso</h1>
-      <ProgressPhotos photos={photos ?? []} studentId={user.id} />
+      <ProgressPhotos photos={await withSignedPhotoUrls(supabase, photos)} studentId={user.id} />
     </div>
   );
 }

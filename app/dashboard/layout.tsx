@@ -64,14 +64,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <ThemeProvider defaultTheme={defaultTheme} userId={user.id}>
       <ToastProvider>
         <TimerProvider>
-          <div className="min-h-screen">
+          <div className="min-h-screen bg-canvas">
             <Navbar
               profile={profile as Profile}
               unreadCount={unreadCount ?? 0}
               unreadMessages={unreadMessages ?? 0}
               notifications={(recentNotifications ?? []) as any}
             />
-            <main className="pt-14 pb-nav md:pt-0 md:pb-8 md:ml-56">
+            <main className="pt-[calc(3.5rem+env(safe-area-inset-top))] pb-nav md:pt-0 md:pb-8 md:ml-56">
               <div className="max-w-4xl mx-auto">
                 <PageTransition>{children}</PageTransition>
               </div>

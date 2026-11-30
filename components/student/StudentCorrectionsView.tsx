@@ -153,7 +153,7 @@ export function StudentCorrectionsView({ corrections, studentId, trainerId }: Pr
                     Ver video
                   </a>
                   {c.student_comment && (
-                    <p className="text-xs text-gray-500 italic">"{c.student_comment}"</p>
+                    <p className="text-xs text-gray-500 italic">&ldquo;{c.student_comment}&rdquo;</p>
                   )}
                   {c.trainer_response && (
                     <div className="bg-brand-50 rounded-xl px-3 py-2.5">

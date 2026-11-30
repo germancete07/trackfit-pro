@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthHashHandler } from "@/components/auth/AuthHashHandler";
 
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
 export const metadata: Metadata = {
   title: "TrackFit Pro",
-  description: "Seguimiento de entrenamiento personal",
+  description: "Entrená con un plan, registrá cada serie y seguí tu progreso",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -27,9 +30,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: "#534AB7",
+  themeColor: "#0D0C14",
   viewportFit: "cover",
 };
 
@@ -68,7 +69,7 @@ try {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es-AR" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

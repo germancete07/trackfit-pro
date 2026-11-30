@@ -1,5 +1,6 @@
 "use client";
 
+import { Flame } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
@@ -188,7 +189,7 @@ export function StatsView({
         <div className="grid grid-cols-2 gap-3">
           <Card padding="md" className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1 mb-0.5">
-              <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide">⭐ Más activo</span>
+              <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide">Más activo</span>
             </div>
             {mostActiveStudent ? (
               <>
@@ -206,7 +207,7 @@ export function StatsView({
           <Card padding="md" className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1 mb-0.5">
               <span className={`text-[10px] font-bold uppercase tracking-wide ${leastActiveStudent && leastActiveStudent.days > 5 ? "text-red-500" : "text-gray-400"}`}>
-                {leastActiveStudent && leastActiveStudent.days > 5 ? "⚠ Sin entrenar" : "Último activo"}
+                {leastActiveStudent && leastActiveStudent.days > 5 ? "Sin entrenar" : "Último activo"}
               </span>
             </div>
             {leastActiveStudent ? (
@@ -307,7 +308,7 @@ export function StatsView({
                         </span>
                         {s.currentStreak > 0 && (
                           <span className="text-[11px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">
-                            🔥{s.currentStreak}
+                            <Flame className="mr-0.5 inline h-3 w-3 align-[-1px]" aria-label="Racha" />{s.currentStreak}
                           </span>
                         )}
                       </div>

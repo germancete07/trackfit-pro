@@ -28,7 +28,7 @@ export default async function LoginPage({
         {searchParams.registered === "1" && (
           <div className="mb-4 rounded-2xl px-4 py-3 text-sm text-green-800 font-medium text-center"
             style={{ background: "rgba(255,255,255,0.9)" }}>
-            🎉 ¡Cuenta creada! Iniciá sesión para comenzar tu prueba gratuita.
+            ¡Cuenta creada! Iniciá sesión para comenzar tu prueba gratuita.
           </div>
         )}
 

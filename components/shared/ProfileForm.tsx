@@ -186,7 +186,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             }}
             className={pushEnabled ? "opacity-60" : ""}
           >
-            {pushEnabled ? "✓ Notificaciones activadas" : "Activar notificaciones push"}
+            {pushEnabled ? "Notificaciones activadas" : "Activar notificaciones push"}
           </Button>
           <p className="text-xs text-gray-400">
             {profile.role === "student"

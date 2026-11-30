@@ -2,23 +2,18 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { TrainerDashboard } from "@/components/trainer/TrainerDashboard";
 import { StudentDashboard } from "@/components/student/StudentDashboard";
+import { addDays, APP_TIME_ZONE, dayOfWeek, mondayOf, todayAR } from "@/lib/dates";
+import { lastWeeks, performedSets, setsVolume, weeklySessions, weekStreak } from "@/lib/metrics";
+import { fetchLogs } from "@/lib/progressData";
 
-function todayStr() {
-  return new Date().toISOString().split("T")[0];
-}
+const todayStr = todayAR;
 
 function daysAgoStr(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split("T")[0];
+  return addDays(todayAR(), -n);
 }
 
 function weekStartStr() {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day; // Monday
-  d.setDate(d.getDate() + diff);
-  return d.toISOString().split("T")[0];
+  return mondayOf(todayAR());
 }
 
 export default async function DashboardPage() {
@@ -31,7 +26,7 @@ export default async function DashboardPage() {
   if (!profile) redirect("/login");
 
   const today = todayStr();
-  const todayDow = new Date().getDay();
+  const todayDow = dayOfWeek(today);
 
   // ─── Trainer ─────────────────────────────────────────────────────────────
   if (profile.role === "trainer") {
@@ -53,7 +48,7 @@ export default async function DashboardPage() {
         .order("full_name"),
       supabase
         .from("sessions")
-        .select("student_id, status, name, updated_at")
+        .select("student_id, status, name, completed_at")
         .eq("trainer_id", user.id)
         .eq("scheduled_date", today),
       supabase
@@ -98,8 +93,8 @@ export default async function DashboardPage() {
     const trainedTodayMap = new Map<string, { name: string; time: string | null }>();
     for (const s of todaySessions ?? []) {
       if (s.status === "completed") {
-        const time = s.updated_at
-          ? new Date(s.updated_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
+        const time = s.completed_at
+          ? new Date(s.completed_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: APP_TIME_ZONE })
           : null;
         trainedTodayMap.set(s.student_id, { name: s.name, time });
       }
@@ -177,31 +172,34 @@ export default async function DashboardPage() {
 
   // ─── Student ─────────────────────────────────────────────────────────────
   const sixDaysAgo = daysAgoStr(6);
+  const weekStart = weekStartStr();
+  const yearWeeks = lastWeeks(today, 52);
 
   const [
     { data: todayPending },
     { data: todayCompleted },
     { data: nextSession },
     { data: assignment },
-    { data: recentCompleted },
+    { data: yearCompleted },
+    recentLogs,
   ] = await Promise.all([
     supabase
       .from("sessions")
-      .select("id, name, scheduled_date, is_deload, routine_day_name")
+      .select("id, name, is_deload, routine_day_name, status, exercises(name, sets, sort_order)")
       .eq("student_id", user.id)
       .eq("scheduled_date", today)
       .in("status", ["pending", "active"])
       .maybeSingle(),
     supabase
       .from("sessions")
-      .select("id, name")
+      .select("id, name, routine_day_name")
       .eq("student_id", user.id)
       .eq("scheduled_date", today)
       .eq("status", "completed")
       .maybeSingle(),
     supabase
       .from("sessions")
-      .select("id, name, scheduled_date")
+      .select("id, name, scheduled_date, routine_day_name")
       .eq("student_id", user.id)
       .eq("status", "pending")
       .gt("scheduled_date", today)
@@ -219,8 +217,11 @@ export default async function DashboardPage() {
       .select("scheduled_date")
       .eq("student_id", user.id)
       .eq("status", "completed")
-      .gte("scheduled_date", sixDaysAgo)
-      .lte("scheduled_date", today),
+      .gte("scheduled_date", yearWeeks[0])
+      .lte("scheduled_date", today)
+      .limit(1000),
+    // La semana empieza el lunes a las 00:00 de Argentina (UTC-3)
+    fetchLogs(supabase, user.id, { since: `${weekStart}T03:00:00Z` }),
   ]);
 
   // Cycle progress
@@ -240,14 +241,18 @@ export default async function DashboardPage() {
   }
 
   // 7-day streak grid
-  const completedDates = new Set((recentCompleted ?? []).map((s: { scheduled_date: string }) => s.scheduled_date));
+  const allCompleted = (yearCompleted ?? []).map((s: { scheduled_date: string }) => s.scheduled_date);
+  const completedDates = new Set(allCompleted.filter(d => d >= sixDaysAgo));
+  const weekStats = {
+    sessions: allCompleted.filter(d => d >= weekStart).length,
+    volume: Math.round(setsVolume(recentLogs.flatMap(performedSets))),
+    streakWeeks: weekStreak(weeklySessions(allCompleted, yearWeeks)),
+  };
   const streakDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (6 - i));
-    const dateStr = d.toISOString().split("T")[0];
-    const dow = d.getDay();
+    const dateStr = addDays(today, -(6 - i));
+    const dow = dayOfWeek(dateStr);
     const labels = ["D", "L", "M", "X", "J", "V", "S"];
-    return { date: dateStr, label: labels[dow], trained: completedDates.has(dateStr) };
+    return { date: dateStr, label: labels[dow], trained: completedDates.has(dateStr), isToday: dateStr === today };
   });
 
   // Onboarding — fetch trainer name if needed
@@ -266,8 +271,9 @@ export default async function DashboardPage() {
     <StudentDashboard
       profile={profile}
       todaySession={todayPending ?? null}
+      week={weekStats}
       trainedToday={!!todayCompleted}
-      trainedTodayName={(todayCompleted as { name?: string } | null)?.name ?? null}
+      trainedTodayName={(todayCompleted?.routine_day_name ?? todayCompleted?.name) ?? null}
       nextSession={nextSession ?? null}
       streakDays={streakDays}
       cycleProgress={cycleProgress}

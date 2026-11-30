@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { localDateStr } from "@/lib/dates";
 
 interface Props {
   trainingDays: number[];
@@ -20,9 +21,7 @@ function getWeekDates(): Date[] {
   });
 }
 
-function toISO(d: Date) {
-  return d.toISOString().split("T")[0];
-}
+const toISO = localDateStr;
 
 function getMonthDates(year: number, month: number): (Date | null)[] {
   const first = new Date(year, month, 1);

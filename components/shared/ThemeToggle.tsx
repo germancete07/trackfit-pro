@@ -1,14 +1,15 @@
 "use client";
 
+import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
 import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark" | "system";
 
-const OPTIONS: { value: Theme; icon: string; label: string }[] = [
-  { value: "light", icon: "☀️", label: "Claro" },
-  { value: "system", icon: "💻", label: "Sistema" },
-  { value: "dark", icon: "🌙", label: "Oscuro" },
+const OPTIONS: { value: Theme; icon: LucideIcon; label: string }[] = [
+  { value: "light", icon: Sun, label: "Claro" },
+  { value: "system", icon: Monitor, label: "Sistema" },
+  { value: "dark", icon: Moon, label: "Oscuro" },
 ];
 
 export function ThemeToggle() {
@@ -29,7 +30,7 @@ export function ThemeToggle() {
                 : "border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5"
             )}
           >
-            <span className="text-xl leading-none">{opt.icon}</span>
+            <opt.icon className="h-5 w-5" aria-hidden />
             <span className="text-xs">{opt.label}</span>
           </button>
         ))}

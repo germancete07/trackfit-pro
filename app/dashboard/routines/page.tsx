@@ -15,7 +15,7 @@ export default async function RoutinesPage({
   if (!user) redirect("/login");
 
   const { data: profile } = await supabase
-    .from("profiles").select("role, full_name").eq("id", user.id).single();
+    .from("profiles").select("role, full_name, is_admin").eq("id", user.id).single();
   if (profile?.role !== "trainer") redirect("/dashboard");
 
   const activeTab = searchParams.tab === "biblioteca" ? "biblioteca" : "rutinas";
@@ -41,7 +41,7 @@ export default async function RoutinesPage({
           </Link>
         </div>
         <RoutineTabs active="biblioteca" />
-        <ExerciseLibrary exercises={exercises ?? []} trainerId={user.id} />
+        <ExerciseLibrary exercises={exercises ?? []} trainerId={user.id} isAdmin={profile?.is_admin ?? false} />
       </div>
     );
   }

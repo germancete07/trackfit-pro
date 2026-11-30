@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import Link from "next/link";
 
@@ -26,7 +27,7 @@ export default function GlobalError({
             <div className="h-14 w-14 rounded-2xl flex items-center justify-center" style={{ background: "#534AB7" }}>
               <span className="text-white text-lg font-black">TF</span>
             </div>
-            <div className="text-4xl">⚠️</div>
+            <TriangleAlert className="h-9 w-9 text-amber-600" aria-hidden />
             <div>
               <h1 className="text-lg font-bold text-gray-900 mb-1">Algo salió mal</h1>
               <p className="text-sm text-gray-500">Ocurrió un error inesperado. Podés intentar de nuevo o volver al inicio.</p>

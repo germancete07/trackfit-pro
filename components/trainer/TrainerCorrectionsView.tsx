@@ -75,7 +75,7 @@ export function TrainerCorrectionsView({ corrections }: { corrections: Correctio
                 </div>
 
                 {c.student_comment && (
-                  <p className="text-xs text-gray-600 italic">"{c.student_comment}"</p>
+                  <p className="text-xs text-gray-600 italic">&ldquo;{c.student_comment}&rdquo;</p>
                 )}
 
                 <a

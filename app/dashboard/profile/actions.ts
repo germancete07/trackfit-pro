@@ -19,7 +19,17 @@ export async function updateProfileAction(data: {
 
   const { error } = await supabase
     .from("profiles")
-    .update(data)
+    // Campos explícitos: los argumentos de una Server Action los controla el cliente
+    .update({
+      full_name: data.full_name,
+      birth_date: data.birth_date,
+      training_goal: data.training_goal,
+      physical_limitations: data.physical_limitations,
+      ...(data.sex !== undefined && { sex: data.sex }),
+      ...(data.weight_kg !== undefined && { weight_kg: data.weight_kg }),
+      ...(data.height_cm !== undefined && { height_cm: data.height_cm }),
+      ...(data.experience_level !== undefined && { experience_level: data.experience_level }),
+    })
     .eq("id", user.id);
 
   if (error) return { error: error.message };

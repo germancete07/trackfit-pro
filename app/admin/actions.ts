@@ -14,11 +14,11 @@ async function requireAdmin() {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select("is_admin, email")
+    .select("is_admin")
     .eq("id", user.id)
     .single();
 
-  if (!profile?.is_admin && profile?.email !== "gerkann@gmail.com") {
+  if (!profile?.is_admin) {
     redirect("/dashboard");
   }
 

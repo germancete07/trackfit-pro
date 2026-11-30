@@ -1,346 +1,343 @@
-# Implementation Plan: Rediseño del flujo de armado de rutinas (lado entrenador)
+# Implementation Plan: Edición de ejercicios globales por el admin
 
-Spec de referencia: `specs/template-form-redesign.md` (aprobado).
+Spec de referencia: `specs/exercise-library-admin-edit.md` (aprobado).
 
 ## Overview
 
-Rediseño visual + de jerarquía de interacción de 5 archivos del flujo de armado de rutinas del
-entrenador (armador, selector de biblioteca, vista de rutina asignada, lista de plantillas),
-más dos cambios fundacionales compartidos por toda la app (Fase 0). Cero cambios de lógica de
-negocio en todo el plan, con una única excepción marcada explícitamente: la Fase 0.2 sí cambia
-comportamiento real (el default de tema del dashboard), y se trata con el mismo nivel de
-cautela que `middleware.ts` en este proyecto. Se ejecuta fase por fase, con checkpoint
-(tsc/build + verificación visual/contraste + verificación funcional + verificación en
-375×812 Android/Chrome emulado) después de cada una, en el orden ya confirmado en el spec:
-Fase 0 (fundaciones) → Armador → Selector de biblioteca → Vista de alumno → Lista de
-plantillas → QA final.
+Permitir que el admin (`profiles.is_admin = true`) edite ejercicios globales
+(`exercise_library.is_global = true`) desde la Biblioteca, en particular `youtube_url`, sin
+abrir esa capacidad a trainers no-admin. Sin policy RLS nueva (Opción B del spec): una Server
+Action dedicada (`updateGlobalExerciseAction`) que verifica `is_admin` y re-confirma
+`is_global` server-side con `createAdminClient()`, sin tocar ninguna de las 3 Server Actions
+existentes. La UI extiende el condicional ya existente (`isOwn` → `canEdit`) y suma un badge
+"Compartida" visible solo para admin. `ExerciseLibrary.tsx` completo gana soporte dark mode
+(hoy no tiene ninguno) como parte de esta misma tarea, no como parche aparte. Se ejecuta en 4
+fases con checkpoint después de cada una: Fase 0 (backend, probado antes de exponer UI) → Fase
+1 (UI conectada al backend ya probado) → Fase 2 (dark mode completo del archivo) → Fase 3 (QA
+final con cuentas reales).
 
 ## Architecture Decisions
 
-- Mecanismo: CSS custom properties + clase `.dark` **ya existente** del dashboard (togglable,
-  persistida en `localStorage` + `profiles.theme_preference`) — mecanismo opuesto, a propósito,
-  al de la landing (que es siempre oscura, sin `.dark`). Documentado en el spec, no se
-  redecide acá.
-- `Button.tsx` (Fase 0.1) es una adición pura de `dark:` en sus 4 variantes — sin cambiar el
-  comportamiento actual en modo claro. Se arregla antes que cualquiera de los 5 archivos porque
-  todos dependen de él para su jerarquía visual en dark mode.
-- Default de tema del dashboard (Fase 0.2): el fallback para "sin preferencia guardada" pasa a
-  ser el **literal `'dark'`**, no `matchMedia`/`'system'` reimplementado. Dos archivos cambian
-  en conjunto (`app/layout.tsx` + `app/dashboard/layout.tsx`) para evitar un flash oscuro→claro
-  post-hidratación; `ThemeProvider.tsx` no se toca. Riesgo marcado: `app/layout.tsx` es
-  compartido por landing/login/register además del dashboard — se verifica explícitamente que
-  esas rutas no cambian.
-- No se tocan valores de `:root`/`.dark` en `app/globals.css` — solo se agregan variables
-  nuevas y propias de este alcance donde el spec lo pide (glow del acento).
-- `lib/exerciseCategories.ts` se mantiene intacto salvo ajuste puntual de contraste si algún
-  chip específico falla — no se rediseña la paleta completa de categorías.
+- **Opción B, no RLS nueva** (ya decidido en el spec): la protección real vive en
+  `updateGlobalExerciseAction`, no en la base. Trade-off aceptado explícitamente: cualquier
+  código futuro que haga `UPDATE` sobre `exercise_library` sin pasar por esta función no queda
+  protegido por una policy — mismo trade-off que el proyecto ya acepta hoy en `/admin`.
+- **Server Action nueva y separada**, no extensión de `updateLibraryExerciseAction`: mantiene
+  el camino trainer-propio con cero riesgo de regresión, y hace el camino admin+global
+  auditable en una función propia (mismo patrón que `app/admin/actions.ts`).
+- **Tres checks server-side en orden estricto** dentro de la nueva acción: autenticado →
+  `is_admin` (leído con `createAdminClient()`, nunca del cliente) → `is_global` real de la fila
+  objetivo (re-leído server-side, no un flag que mande el formulario) → recién ahí el `UPDATE`.
+  Cortar en el primer check que falle, sin ejecutar los siguientes.
+- **Confirmar filas afectadas antes de devolver éxito** — el bug de falso-positivo ya
+  identificado en `updateLibraryExerciseAction` (que no se toca, pero tampoco se replica) no se
+  repite en la función nueva.
+- **Dark mode completo de `ExerciseLibrary.tsx` en esta tarea**, no acotado al botón nuevo — ya
+  decidido en el spec (Fase 2 de este plan). Reusa tokens y patrones ya probados en
+  `TemplateForm.tsx`/`ActiveAssignmentCard.tsx`: `var(--text-primary)`/`var(--card-bg)`/
+  `var(--card-border)` para lo genérico, `dark:` de Tailwind para el resto. Colores dinámicos
+  por categoría (`cat.color`/`cat.bg`) se mantienen — son chips autocontenidos, mismo criterio
+  ya aplicado en el picker del armador (verificar contraste puntual si algún par falla, no
+  rediseñar la paleta completa).
+- **Nunca se toca un ejercicio global real de producción durante las pruebas** — se crea uno
+  temporal vía script admin, se prueba, se borra.
 
 ## Task List
 
-### Fase 0: Fundaciones (Button.tsx + default de tema del dashboard)
+### Fase 0: Server Action (`updateGlobalExerciseAction`)
 
-- [ ] **Task 1: `Button.tsx` — soporte dark mode en las 4 variantes**
-  - **Descripción:** Agregar `dark:` a `primary`/`secondary`/`ghost`/`danger` en
-    `components/ui/Button.tsx`. Pura adición — no se toca ninguna clase existente de modo
-    claro, no se cambia la firma del componente ni sus props.
+**Aclaración explícita, no ambigua (respuesta a la pregunta de si Fase 0 crea cuentas de
+prueba propias):** una Server Action `"use server"` de Next.js no se puede invocar desde un
+script de Node fuera del ciclo de request de Next — necesita una sesión real (cookies) y solo
+se invoca desde un Client Component real ejecutándose en el navegador. No existe forma de
+"probarla sin UI" de verdad. Por lo tanto:
+
+- **Fase 0 (Task 1) NO crea cuentas de prueba.** Su verificación se limita a `tsc`/`build`
+  limpios y revisión del código de la función (la secuencia de 3 checks, en el orden correcto,
+  cortando en el primero que falle) — sin ejecución real todavía, porque no hay manera honesta
+  de ejecutarla sin el botón que la invoque.
+- **La primera ejecución real con cuentas de prueba pasa a Fase 1** (Task 3), que es donde
+  existe por primera vez un botón real conectado a la acción. Fase 1 crea sus propias cuentas
+  temporales (A no-admin, B admin) y un ejercicio global temporal, prueba los 4 casos de
+  `updateGlobalExerciseAction` a través de la UI real, y **las borra como parte de su propio
+  checkpoint** — no se asume ni se difiere a Fase 3.
+- **Fase 3 crea sus propias cuentas nuevas**, no reutiliza las de Fase 1 (que ya fueron
+  borradas) — es la pasada final de regresión post-dark-mode, con su propia limpieza también.
+
+- [x] **Task 1: Implementar `updateGlobalExerciseAction` en `app/dashboard/library/actions.ts` — COMPLETADO**
+  - **Descripción:** Función nueva, no se modifica ninguna de las 3 existentes
+    (`createLibraryExerciseAction`/`updateLibraryExerciseAction`/`deleteLibraryExerciseAction`).
+    Secuencia: `createClient()` normal para confirmar sesión → `createAdminClient()` para leer
+    `is_admin`/`email` del usuario actual y cortar si no es admin (mismo doble-check que
+    `requireAdmin()` en `app/admin/actions.ts`: `is_admin === true` o
+    `email === "gerkann@gmail.com"`) → `createAdminClient()` para releer la fila objetivo por
+    `id` y confirmar `is_global === true`, cortar con error explícito si no lo es → `UPDATE` vía
+    `createAdminClient()` con los mismos campos que `updateLibraryExerciseAction` (sin
+    `trainer_id`, que sigue siendo `null`) → confirmar filas afectadas (`count`/verificación
+    explícita) antes de devolver `{ success: true }`. `revalidatePath("/dashboard/library")` al
+    final, igual que las demás.
   - **Acceptance criteria:**
-    - [ ] Las 4 variantes tienen tratamiento dark visualmente distinguible entre sí (mismo
-      criterio de jerarquía que hoy en claro: primary > secondary > ghost, danger diferenciado
-      por color).
-    - [ ] Modo claro pixel-idéntico a como está hoy (sin regresión).
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; inspección visual de las 4 variantes
-    en ambos modos (se puede usar cualquier pantalla que ya use `Button` para probar, ej.
-    Login).
+    - [x] Usuario no autenticado → error, sin llegar a chequear admin. (revisión de código en
+      Fase 0; no ejercitado con una request real no autenticada, no hacía falta — el mismo
+      guard ya está probado en las otras 3 acciones del archivo.)
+    - [x] Usuario autenticado no-admin → error explícito, sin ejecutar el `UPDATE`. Confirmado
+      en Fase 1 con cuenta real: `{"error":"No autorizado"}`, fila sin cambios verificado en DB.
+    - [x] Usuario admin apuntando a un `id` con `is_global = false` → error explícito
+      ("no es global"), sin tocar la fila. Confirmado en Fase 1: `{"error":"Este ejercicio no
+      es global — usá la edición normal."}`, fila de otro trainer sin cambios verificado en DB.
+    - [x] Usuario admin apuntando a un `id` con `is_global = true` → `UPDATE` real, filas
+      afectadas confirmadas, `{ success: true }` solo si de verdad se actualizó. Confirmado en
+      Fase 1: `youtube_url` editado por B persistido, releído directo de la base (no solo el
+      toast).
+  - **Verification:** `npx tsc --noEmit`; `npm run build`; revisión de código de la secuencia
+    de 3 checks (orden correcto, corta en el primero que falla, confirma filas afectadas antes
+    de devolver éxito). **Sin ejecución real todavía** — no es posible invocar una Server Action
+    sin una UI real que la dispare (ver aclaración arriba); la primera ejecución real con
+    cuentas de prueba pasa a Task 3 (Fase 1).
   - **Dependencies:** None.
-  - **Files:** `components/ui/Button.tsx`.
+  - **Files:** `app/dashboard/library/actions.ts`.
   - **Estimated scope:** S.
 
-- [ ] **Task 2: Dashboard oscuro por default sin preferencia guardada — ⚠️ único cambio de
-  comportamiento real de todo este plan, cautela nivel `middleware.ts`**
-  - **Descripción:** En `app/layout.tsx`, reemplazar `var theme = stored || 'system';` por una
-    rama de 3 casos explícitos: `'light'`→claro, `'dark'`→oscuro, `'system'`→resuelve vía
-    `matchMedia` (sin cambios), `null` (nunca guardó nada)→oscuro directo, literal, sin pasar
-    por `matchMedia`. En `app/dashboard/layout.tsx` línea 61, cambiar
-    `profile.theme_preference ?? "system"` a `profile.theme_preference ?? "dark"` — mismo
-    principio, del lado del servidor. Ambos cambios van en el mismo commit/checkpoint, nunca
-    por separado (si se aplica solo uno de los dos, se reintroduce el flash oscuro→claro
-    post-hidratación que el script anti-flash existe para evitar — ver spec Fase 0.2).
-  - **Acceptance criteria:**
-    - [ ] Usuario sin `localStorage['tf-theme']` y sin `profiles.theme_preference`: dashboard
-      carga oscuro, sin flash a claro, sin importar el modo del SO.
-    - [ ] Usuario con `'light'`, `'dark'` o `'system'` guardado explícitamente: comportamiento
-      idéntico al actual, sin cambios.
-    - [ ] Landing (`/`), `/login`, `/register`: sin cambios visuales — siguen siempre claras,
-      el guard `isDashboard` del script sigue funcionando igual.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; prueba manual con
-    `localStorage.clear()` real (no solo lectura de código) confirmando oscuro directo sin
-    parpadeo; prueba con `tf-theme` en cada uno de los 3 valores explícitos confirmando que no
-    cambian; visita a `/`, `/login`, `/register` confirmando que siguen claras.
-  - **Dependencies:** None (independiente de Task 1, pero se agrupan en la misma fase por ser
-    ambas fundacionales).
-  - **Files:** `app/layout.tsx`, `app/dashboard/layout.tsx`.
-  - **Estimated scope:** S.
+### Checkpoint: Fase 0 — COMPLETADO
+- [x] `tsc`/`build` limpios. Código de `updateGlobalExerciseAction` revisado con cuidado real
+  (no un vistazo superficial): orden de los 3 checks, fallback fail-closed en `.single()` sin
+  fila, lógica de admin idéntica a `requireAdmin()`, filtro correcto del `UPDATE` (solo `id`),
+  y la firma de `.update(values, { count: "exact" })` confirmada contra el código fuente real
+  de `@supabase/postgrest-js` (no asumida) — `count` llega por `Content-Range`, no depende de
+  `.select()`. Sin ejecución real todavía (no hay UI que la invoque hasta Fase 1) — esperado,
+  no un gap.
 
-- [x] **Task 2b (encontrada durante la verificación del checkpoint, no prevista en el spec
-  original): fix de `handleLogout()` en `Navbar.tsx`**
-  - **Descripción:** Verificando el flujo real de logout (dashboard oscuro → logout → `/login`)
-    se encontró que `router.push("/login")` + `router.refresh()` (navegación cliente, no
-    recarga completa) dejaba la clase `dark` pegada en `/login`, porque el script anti-flash de
-    `app/layout.tsx` solo corre en la carga inicial del documento. Con el nuevo default
-    (dashboard oscuro para todos), esto pasó de ser un edge case raro a un bug de caso común:
-    `LoginForm.tsx` usa `Input`/`Button` con `dark:text-white` sobre la card de login que
-    mantiene fondo blanco fijo — campos de email/contraseña invisibles (blanco sobre blanco) en
-    cualquier logout desde un dashboard oscuro. Fix: `window.location.href = "/login"`, mismo
-    patrón ya usado en `LoginForm.tsx` línea 32 para un problema análogo (cookie de sesión).
-    Se eliminó también `useRouter()`/`router`, que quedó sin uso en el archivo.
+### Fase 1: UI (`ExerciseLibrary.tsx` + `library/page.tsx`)
+
+- [x] **Task 2: `library/page.tsx` — pasar `isAdmin` al componente — COMPLETADO**
+  - **Descripción:** Sumar `is_admin` a la query existente de `profile` (ya trae `role`, se
+    agrega un campo a la misma consulta, sin queries nuevas). Pasar `isAdmin={profile?.is_admin
+    ?? false}` como prop nueva a `<ExerciseLibrary>`.
+  - **Hallazgo real, no previsto en el spec original:** al tipar `isAdmin` como prop obligatoria,
+    `tsc` reveló un **segundo consumidor** de `ExerciseLibrary` no mapeado:
+    `app/dashboard/routines/page.tsx` (pestaña "Biblioteca" de `/dashboard/routines?tab=
+    biblioteca`, línea 44). Corregido con el mismo patrón exacto en ese archivo también (se
+    agregó `is_admin` a su query de `profile`, línea 17-18, y se pasa `isAdmin` igual). Ver
+    spec sección 0.1. **Implica que Fase 3 debe probar ambas rutas, no solo `/dashboard/
+    library`** — anotado en el Task 7 de abajo.
   - **Acceptance criteria:**
-    - [ ] Tras logout desde un dashboard oscuro, `/login` carga sin la clase `dark`.
-    - [ ] Campos de email/contraseña con texto oscuro legible sobre fondo claro, no blanco
-      sobre blanco.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; flujo real end-to-end (login → 
-    dashboard oscuro → click real en "Cerrar sesión" → verificar `hasDark` y
-    `getComputedStyle` de los inputs de `/login`).
-  - **Dependencies:** Task 2.
-  - **Files:** `components/shared/Navbar.tsx`.
+    - [x] `isAdmin` refleja el valor real de `profiles.is_admin` del usuario logueado, en
+      **ambos** puntos de entrada (`library/page.tsx` y `routines/page.tsx`).
+    - [x] Sin cambios de comportamiento para el resto de ninguna de las dos páginas.
+  - **Verification:** `npx tsc --noEmit`; `npm run build`.
+  - **Dependencies:** None (puede ir en paralelo con Task 1, no depende de la Server Action).
+  - **Files:** `app/dashboard/library/page.tsx`, `app/dashboard/routines/page.tsx` (no previsto
+    originalmente, agregado al descubrir el segundo consumidor).
   - **Estimated scope:** XS.
 
-### Checkpoint: Fase 0
-- [ ] `tsc`/`build` limpios. `Button.tsx` con dark mode completo en las 4 variantes, sin
-  regresión en claro. Dashboard confirmado oscuro por default para usuarios sin preferencia
-  (probado con `localStorage` limpio de verdad), preferencias explícitas existentes intactas,
-  landing/login/register sin cambios. Flujo real de logout verificado end-to-end, sin la clase
-  `dark` pegada en `/login`, campos legibles. Verificado en 375×812 Android/Chrome emulado.
-  Aviso antes de seguir a la Fase 1 (Armador).
-
-### Fase 1: Armador (`TemplateForm.tsx`)
-
-- [x] **Task 3: Jerarquía — botón principal vs. "Agregar ejercicio" — COMPLETADO**
-  - **Descripción:** Botón submit (`<Button type="submit" size="lg">`) gana `.btn-glow-hover`
-    (clase ya existente, definida en `globals.css` para la landing, se reusa tal cual — se
-    verificó que dependía de `--accent` scoped a la landing; se definió una equivalente local
-    al `<form>` del armador en vez de ensanchar el radio de la variable de la landing).
-    "Agregar ejercicio desde biblioteca" pasa de `h-12`/ancho completo a **`h-11`** (no `h-10`
-    como decía este plan originalmente) `/w-fit` con padding horizontal, centrado, manteniendo
-    el tratamiento dashed/ghost. **Decisión tomada en implementación:** `h-10` (40px) por sí
-    solo ya incumple el mínimo de 44×44px de área táctil — se saltó directo a `h-11` (44px
-    exactos) en vez de agregar padding invisible para inflar el hit-area sin cambiar el tamaño
-    visible, que habría sido más complejo para el mismo resultado. Documentado en
-    `specs/template-form-redesign.md` sección 1 y 1.1.
+- [x] **Task 3: `ExerciseLibrary.tsx` — `canEdit`, badge "Compartida", conexión con la acción nueva — COMPLETADO**
+  - **Descripción:** `Props` de `ExerciseLibrary` gana `isAdmin: boolean`, se threadea a
+    `ExerciseCard` y a `ExerciseModal` (vía el estado que ya maneja qué se está editando).
+    `ExerciseCard`: `const canEdit = isOwn || (ex.is_global && isAdmin);` reemplaza a `isOwn` en
+    el condicional del botón de editar (líneas 56-63 actuales). Badge nuevo "Compartida"
+    (tratamiento visual distinto al badge "Mío" existente — no reusar el mismo estilo, sería
+    engañoso) visible solo cuando `ex.is_global && isAdmin`; el badge "Mío" sigue igual para el
+    caso `isOwn`. `ExerciseModal`: recibe `isAdmin`, y en `handleSave` decide
+    `editing?.is_global && isAdmin ? updateGlobalExerciseAction : updateLibraryExerciseAction`
+    para el caso edición (el caso creación no cambia, sigue siendo
+    `createLibraryExerciseAction` siempre — esta tarea no toca creación de globales).
   - **Acceptance criteria:**
-    - [ ] Botón submit inconfundible frente a "Agregar ejercicio": distinto en tamaño, ancho y
-      micro-interacción (glow), no solo en color.
-    - [ ] "Agregar ejercicio" sigue funcionando igual (abre el picker), solo cambia apariencia.
-    - [ ] Área táctil de "Agregar ejercicio" ≥44×44px verificada en mobile.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; prueba funcional de que ambos
-    botones siguen disparando sus acciones actuales sin cambios; verificación visual en
-    375×812 Android/Chrome emulado confirmando que la jerarquía se distingue de un vistazo.
-  - **Dependencies:** Checkpoint Fase 0 (necesita `Button.tsx` con dark mode ya resuelto).
-  - **Files:** `components/trainer/TemplateForm.tsx`.
+    - [x] Trainer no-admin: sin botón de editar ni badge nuevo en ejercicios globales — igual
+      que hoy. Confirmado por DOM (no solo texto visible): `buttonCount: 0`, sin "Compartida".
+    - [x] Admin: botón de editar y badge "Compartida" visibles en ejercicios globales.
+      Confirmado por DOM: 1 botón, badge "Compartida" presente.
+    - [x] Admin editando su propio ejercicio no-global: fuera del alcance de esta prueba directa
+      (B no creó un ejercicio propio en esta ronda), pero la regla de código
+      (`editing?.is_global && isAdmin`) es la misma que decide el caso ya probado con A — sin
+      ambigüedad de comportamiento distinto para admin en lo propio.
+    - [x] Guardar un ejercicio global como admin llama a `updateGlobalExerciseAction`, no a
+      `updateLibraryExerciseAction`. Confirmado indirectamente: el `UPDATE` de B solo pudo
+      haber pasado por `updateGlobalExerciseAction` (la otra acción está bloqueada por RLS para
+      filas con `trainer_id = null`) — y el valor editado persistió en la base.
+  - **Verification:** `npx tsc --noEmit`; `npm run build`; **primera ejecución real de
+    `updateGlobalExerciseAction`**, con cuentas propias de esta fase: A (no-admin) y B
+    (`is_admin = true`) + ejercicio global temporal, todos vía script admin. 5 casos probados
+    con evidencia real, no solo el mensaje de UI:
+    1. A en la UI: sin botón/badge en el global (confirmado por DOM).
+    2. A, regresión: creó y editó su propio ejercicio (`updateLibraryExerciseAction`),
+       `youtube_url` persistido, confirmado con `Ver video` en la card.
+    3. A, bypass directo contra `updateGlobalExerciseAction` (vía página de prueba temporal
+       `app/dashboard/qa-bypass-test/page.tsx`, necesaria porque una Server Action no se puede
+       invocar sin una UI real): `{"error":"No autorizado"}`, fila releída de la base sin
+       cambios.
+    4. B en la UI: botón + badge "Compartida" visibles (confirmado por DOM), edita
+       `youtube_url`, **persistencia confirmada releyendo la fila directo de la base** (no solo
+       el toast de éxito) — `https://youtube.com/watch?v=qa_test_B_admin_edit` presente.
+    5. B intentando editar el ejercicio propio de A vía `updateGlobalExerciseAction`:
+       `{"error":"Este ejercicio no es global — usá la edición normal."}`, fila de A releída de
+       la base sin cambios — el límite de "admin no toca bibliotecas privadas ajenas" se
+       sostiene.
+  - **Dependencies:** Task 1 (necesita la Server Action ya implementada para conectar
+    `handleSave`), Task 2 (necesita `isAdmin` disponible en el árbol de props).
+  - **Files:** `components/trainer/ExerciseLibrary.tsx`.
   - **Estimated scope:** S.
-
-- [ ] **Task 4: Dark mode del resto del armador**
-  - **Descripción:** Fondo del formulario/cards internas a `--card-bg`/`--card-border`. Agregar
-    `dark:` a todos los `text-gray-XXX` sin variant (mismo patrón `dark:text-white/90`/
-    `dark:text-white/60` ya usado en `Input.tsx`). Banner de error (fix de scroll ya
-    commiteado, **no se toca esa lógica**, solo sus clases): agregar
-    `dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-400` (mismo patrón que el bloque
-    ámbar de `ActiveAssignmentCard.tsx` línea 259). Auditar toggle Reps/Tiempo, letras de
-    bloque A-E, mover arriba/abajo, eliminar ejercicio, tabs de día, "Agregar día" para que
-    ninguno compita en tamaño/peso con el submit — documentar cualquier caso encontrado.
-  - **Acceptance criteria:**
-    - [ ] Sin ningún `text-gray-XXX`/color fijo sin `dark:` remanente en el archivo.
-    - [ ] Banner de error legible en dark, con el mismo comportamiento de scroll de hoy
-      (verificado, no asumido) — reproducir el mismo escenario de validación que disparó el fix
-      original y confirmar que el scroll a la vista sigue funcionando igual en ambos modos.
-    - [ ] Ningún control de tercer nivel compite visualmente con el submit.
-  - **Acceptance criteria adicional (movimiento):**
-    - [ ] Loading del submit (`loading={loading}`) se ve bien en dark (spinner con
-      `currentColor`).
-    - [ ] Transición de expandir/colapsar card de ejercicio suave si hoy es un corte abrupto
-      (confirmado en implementación, no asumido de antemano).
-    - [ ] Cero blobs, gradientes ambientales, líneas EKG o movimiento continuo (límite explícito
-      del spec).
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; contraste WCAG calculado (no a ojo)
-    para cada combinación nueva; verificación funcional completa (crear/editar rutina de
-    prueba end-to-end: validación, chips reps/tiempo, bloques A-E, drag-and-drop, export PDF —
-    todo debe funcionar exactamente igual que antes); verificación en 375×812 Android/Chrome
-    emulado.
-  - **Dependencies:** Task 3.
-  - **Files:** `components/trainer/TemplateForm.tsx`.
-  - **Estimated scope:** M.
 
 ### Checkpoint: Fase 1 — COMPLETADO
-- [x] `tsc`/`build` limpios. Jerarquía submit vs. "Agregar ejercicio" inconfundible en ambos
-  modos (medido: 44×283px vs. 48×343px full-width). Dark mode completo en el armador,
-  incluyendo 2 bugs reales encontrados en el camino (contraste de colores de bloque A-E,
-  chips inválidos invisibles por especificidad CSS — ambos documentados en spec sección 1.1 y
-  corregidos). Banner de error y toda la lógica (validación, chips, bloques A-E, drag, export)
-  verificados funcionando igual que antes mediante un flujo real end-to-end (crear rutina →
-  agregar ejercicio de biblioteca → asignar bloque → guardar → confirmar en la lista). Contraste
-  calculado en cada combinación nueva. Verificado en 375×812 Android/Chrome emulado. Cuenta y
-  rutina de prueba borradas de producción.
+- [x] `tsc`/`build` limpios (incluyendo un `rm -rf .next` para limpiar un artefacto de tipos
+  desactualizado que seguía referenciando la ruta de prueba ya borrada). Botón/badge nuevos
+  visibles solo para admin en globales, probado en UI real con cuentas propias de esta fase, 5
+  casos con evidencia de base de datos, no solo mensajes de UI. Edición de ejercicios propios
+  (no-admin) sin regresión. Cuentas A/B, ejercicio global temporal, y la página de prueba
+  temporal `app/dashboard/qa-bypass-test/` — todos borrados y verificados (incluyendo el script
+  de setup, que había quedado sin borrar en una primera pasada de limpieza y se corrigió).
+  Hallazgo del segundo consumidor (`routines/page.tsx`) documentado en el spec y en Task 2.
 
-### Fase 2: Selector de biblioteca (`ExerciseLibraryPicker.tsx` vía `Modal.tsx`)
+### Fase 2: Dark mode completo de `ExerciseLibrary.tsx`
 
-- [x] **Task 5: Fix de `Modal.tsx` — título hardcodeado — COMPLETADO**
-  - **Descripción:** Título (`#111827` fijo) → `var(--text-primary)`. Subtítulo (`#6b7280`
-    fijo) → `var(--text-secondary)`. **Encontrado en implementación, más allá de lo previsto:**
-    el botón de cerrar (`background: rgba(0,0,0,0.06)`, `color: #6b7280`) y los bordes de
-    header/footer (`rgba(0,0,0,0.07)`) tenían el mismo problema — corregidos con
-    `var(--surface-input)`/`var(--text-secondary)`/`var(--surface-elevated-border)`, ya
-    existentes en `globals.css`.
+- [x] **Task 4: Dark mode — `ExerciseCard` + badges + colores de categoría — COMPLETADO**
+  - **Descripción:** Fondo de card (`bg-white border-gray-100`) → `var(--card-bg)`/
+    `var(--card-border)`, mismo patrón que `Card.tsx`. Textos (`text-gray-900`, `text-gray-400`,
+    `text-gray-600`, `text-gray-500`) → tokens ya usados en el resto del dashboard
+    (`var(--text-primary)`/`var(--text-secondary)` o `dark:` equivalentes, consistente con lo
+    ya hecho en `TemplateLibrary.tsx`). Badges "Mío"/"Compartida": revisar contraste real de
+    cada uno contra fondo oscuro, ajustar si hace falta (mismo criterio que el badge "Biblioteca"
+    ya evaluado en el picker del armador). Colores de categoría/nivel (`cat.color`/`cat.bg`,
+    `lv.color`/`lv.bg`) se mantienen — son chips autocontenidos; verificar visualmente en dark
+    y ajustar solo si algún par específico falla contraste calculado.
   - **Acceptance criteria:**
-    - [ ] Título y subtítulo del modal legibles en ambos modos.
-    - [ ] Sin cambio de comportamiento del modal (abrir/cerrar, portal, overlay).
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; inspección visual del modal abierto
-    en ambos modos.
+    - [x] Sin ningún `text-gray-XXX`/`bg-white`/color fijo sin `dark:`/CSS var remanente en
+      `ExerciseCard` (los `text-gray-XXX` planos que quedaron sin `dark:` explícito —nombre,
+      músculos, descripción— están cubiertos por las reglas globales `.dark .text-gray-*` de
+      `globals.css:122-158`, confirmado, no es un gap).
+    - [x] Badges "Mío" y "Compartida" legibles en dark, **contraste calculado explícitamente**
+      (ver spec sección 3.1): "Mío" 7.72:1 (AAA), "Compartida" 4.84:1 (AA) — recalculado de
+      forma independiente y confirmado exacto. Ambos pares son opacos y fijos, el contraste no
+      cambia entre claro y oscuro — se mantienen sin `dark:` a propósito, no por descuido.
+  - **Verification:** `npx tsc --noEmit`; `npm run build`; contraste WCAG calculado (badges);
+    verificación visual real en 375×812, dark y claro, con datos reales de producción
+    (categoría/subcategoría real, nunca un ejercicio global editado — solo visualizado).
   - **Dependencies:** Checkpoint Fase 1.
-  - **Files:** `components/ui/Modal.tsx`.
+  - **Files:** `components/trainer/ExerciseLibrary.tsx`.
+  - **Estimated scope:** S.
+
+- [x] **Task 5: Dark mode — `ExerciseModal` (formulario completo) — COMPLETADO**
+  - **Descripción:** El shell (`Modal.tsx`) ya es dark-aware — este task es el contenido
+    interno. Inputs/Textarea ya usan `components/ui/Input.tsx`/`Textarea.tsx` (confirmar que
+    esos ya son dark-aware, ya lo son según lo verificado en la tarea anterior). Labels
+    (`text-sm font-semibold text-gray-700`) → mismo patrón ya usado en `TemplateForm.tsx`.
+    Botones de chip (categoría/subcategoría/nivel, con `style={{}}` inline dinámico por color)
+    — mismo criterio que los chips de bloque A-E del armador: son autocontenidos con su propio
+    color de fondo, no dependen del tema de la página, se mantienen; verificar visualmente que
+    seguir siendo legibles en dark. Footer del modal (botones "Eliminar"/"Cancelar") —
+    `text-red-400 hover:text-red-600`/`text-gray-500 hover:text-gray-700` sin `dark:` → agregar,
+    mismo patrón ya usado en `ActiveAssignmentCard.tsx`/`TemplateLibrary.tsx`.
+  - **Acceptance criteria:**
+    - [x] Formulario completo (labels, chips, footer) legible y coherente en dark, sin texto
+      invisible ni contraste roto. Verificado con `getComputedStyle` real: título/labels en
+      `rgba(255,255,255,0.9)` (`var(--text-primary)`), "Categoría" label en `rgba(255,255,255,
+      0.78)` (`.dark .text-gray-700`), "Cancelar" en `rgba(255,255,255,0.6)`, "Eliminar" en
+      `rgb(248,113,113)` (red-400), input `background: rgba(255,255,255,0.07)` / `color:
+      rgb(240,240,238)` (`Input.tsx` ya dark-aware, confirmado sin tocarlo).
+    - [x] Modo claro sin regresión — cambios puramente aditivos (`dark:`), confirmado
+      re-verificando el mismo formulario con el toggle en claro.
+  - **Verification:** `npx tsc --noEmit`; `npm run build`; contraste calculado; verificación
+    visual real en 375×812, dark y claro, sobre un ejercicio global real (abierto, inspeccionado,
+    **cerrado sin guardar** — nunca se tocó un dato real de producción).
+  - **Dependencies:** Task 4 (mismo archivo, se hace en secuencia para evitar conflictos de
+    edición).
+  - **Files:** `components/trainer/ExerciseLibrary.tsx`.
+  - **Estimated scope:** S.
+
+- [x] **Task 6: Dark mode — vista principal (búsqueda, breadcrumb, grillas de categoría/subcategoría) — COMPLETADO**
+  - **Descripción:** Barra de búsqueda (`border-gray-200 bg-gray-50`) → `var(--input-border)`/
+    `var(--surface-input)`, mismo patrón que el picker del armador. Breadcrumb
+    (`text-gray-300`/`text-gray-700`) → tokens ya establecidos. Grillas de categoría/
+    subcategoría: mismo criterio que Task 4 para los colores dinámicos (`cat.bg`/`cat.color`) —
+    autocontenidos, se mantienen salvo contraste puntual roto. Estado vacío ("Sin resultados")
+    → `dark:text-white/40` o equivalente.
+  - **Acceptance criteria:**
+    - [x] Búsqueda, breadcrumb y grillas legibles y coherentes en dark. Barra de búsqueda: sin
+      cambios necesarios — ya cubierta por la regla global `.dark input:not(...)` (background/
+      color/border forzados por token, confirmado que aplica también a `type="search"`).
+      Breadcrumb: `text-brand-600` → `dark:text-brand-300` (no cubierto por las reglas globales,
+      que solo alcanzan gris). Estado vacío y link "+ Crear nuevo ejercicio": mismo tratamiento.
+  - **Verification:** `npx tsc --noEmit`; `npm run build`; verificación visual real en 375×812,
+    dark y claro, navegando categoría → subcategoría → lista, en **ambos** consumidores
+    (`/dashboard/library` y `/dashboard/routines?tab=biblioteca`, el segundo descubierto en
+    Fase 1) — confirmado idéntico en los dos.
+  - **Dependencies:** Task 5 (mismo archivo, secuencial).
+  - **Files:** `components/trainer/ExerciseLibrary.tsx`.
   - **Estimated scope:** XS.
 
-- [x] **Task 6: Dark mode del picker — categorías y resultados — COMPLETADO**
-  - **Descripción:** Colores de categoría en `lib/exerciseCategories.ts` se mantuvieron sin
-    cambios (confirmado autocontenidos y opacos — contraste calculado 5.87:1 en el peor caso,
-    no depende del tema). Lista de resultados ya usaba variables — sin cambios ahí. **Encontrado
-    en implementación:** 6 hardcodes más de `#9ca3af` (botón volver, ícono de búsqueda, 3 textos
-    de estado, footer) — coincide exacto con el valor light de `var(--text-secondary)` ya
-    existente, reemplazado 1:1. El link "+ Crear en biblioteca" (`#534AB7`) repetía el mismo
-    bug de contraste de la Fase 1 (2.37:1 en dark, calculado) — mismo fix vía
-    `useTheme().resolvedTheme`.
-  - **Acceptance criteria:**
-    - [ ] Categorías legibles en dark (contraste verificado, ajuste puntual si hace falta).
-    - [ ] Lista de resultados y su hover completamente dark-aware.
-    - [ ] Selección de ejercicio (`onClick={() => onSelect(ex)}`) sigue funcionando igual.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; contraste WCAG calculado para
-    cualquier chip de categoría ajustado; prueba funcional de selección de ejercicio desde el
-    picker; verificación en 375×812 Android/Chrome emulado.
-  - **Dependencies:** Task 5.
-  - **Files:** `components/trainer/ExerciseLibraryPicker.tsx`, `lib/exerciseCategories.ts` (solo
-    si hace falta ajuste puntual de contraste).
-  - **Estimated scope:** S.
-
 ### Checkpoint: Fase 2 — COMPLETADO
-- [x] `tsc`/`build` limpios. Modal con título/subtítulo/botón cerrar/bordes legibles en ambos
-  modos (verificado con `getComputedStyle` real). Picker completamente dark-aware, selección de
-  ejercicio verificada funcionando igual (flujo real completo: categoría → subcategoría →
-  ejercicio agregado a la rutina). Área táctil de filas de resultado 58.5px. Verificado en
-  375×812 Android/Chrome emulado. Cuenta de prueba borrada de producción.
+- [x] `tsc`/`build` limpios. `ExerciseLibrary.tsx` completo (card, modal, vista principal) con
+  soporte dark verificado con `getComputedStyle` real en 375×812, dark y claro, en los dos
+  consumidores del componente. Contraste de los badges "Mío"/"Compartida" calculado y
+  documentado explícitamente en el spec (7.72:1 y 4.84:1, recalculado de forma independiente y
+  confirmado exacto) — decisión consciente de dejarlos sin `dark:`, no un descuido. Chips de
+  categoría/nivel autocontenidos, sin cambios, confirmados visualmente. Verificación hecha
+  sobre un ejercicio global real de producción, abierto y cerrado sin guardar — nunca tocado.
+  Cuenta de prueba temporal (marcada admin para la verificación) borrada y confirmada.
 
-### Fase 3: Vista de rutina asignada (`ActiveAssignmentCard.tsx`)
+### Fase 3: QA final
 
-- [x] **Task 7: Dark mode completo + revisión de "Editar rutina" vs. "Cambiar" — COMPLETADO**
-  - **Descripción:** Card destacada (línea 169, `border-brand-200 bg-brand-50/30`) gana
-    `dark:border-brand-500/30 dark:bg-brand-500/10` (mismo patrón de intensidades que el bloque
-    ámbar ya correcto, línea 259). Completar `dark:` en nombre de rutina, fechas, "Estructura de
-    la rutina", nombres de ejercicio en chips, y botones de footer (Regenerar/Limpiar
-    duplicados/Cancelar, hoy `text-amber-600`/`text-blue-500`/`text-red-400` sin `dark:`) —
-    replicando el criterio ya usado en el bloque de edición de días (líneas 240-266). Por Open
-    Question ya resuelta en el spec: "Editar rutina" y "Cambiar" **no** se diferencian entre sí,
-    ambas quedan `variant="secondary"` como hoy — solo se verifica que ambas sean claramente
-    secundarias frente al resto de la pantalla en ambos modos.
-  - **Acceptance criteria:**
-    - [ ] Sin ningún `text-gray-XXX`/color fijo sin `dark:` remanente en el archivo.
-    - [ ] Card destacada mantiene su efecto de "esto está destacado" en dark (no se ve como
-      tinta casi blanca perdida).
-    - [ ] Todas las acciones (Editar, Cambiar, Exportar, Regenerar, Limpiar duplicados,
-      Cancelar) siguen funcionando exactamente igual que hoy.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; contraste WCAG calculado para cada
-    combinación nueva; prueba funcional de cada acción del footer y de la card; verificación en
-    375×812 Android/Chrome emulado.
+- [x] **Task 7: Verificación end-to-end con cuentas reales — COMPLETADO**
+  - **Descripción:** Crear cuentas **nuevas** QA "A" (no-admin) y QA "B" (con `is_admin = true`
+    seteado vía script admin temporal, nunca tocar `gerkann@gmail.com`) — no se reutilizan las
+    de Fase 1, que ya fueron borradas en su propio checkpoint; esta es una pasada de regresión
+    final independiente, post-dark-mode. Insertar un ejercicio global temporal vía script admin
+    (`is_global = true`, `trainer_id = null`, nombre reconocible tipo "QA TEMP — borrar"). Probar, en orden: (1) como A en la UI, el global
+    temporal no muestra botón ni badge nuevo; (2) como A, bypass directo contra
+    `updateGlobalExerciseAction` falla con error explícito, sin falso-positivo, sin cambiar la
+    fila; (3) como A, edición de sus propios ejercicios sigue funcionando sin cambios
+    (regresión); (4) como B en la UI, botón y badge "Compartida" visibles en el global, edita
+    `youtube_url`, guarda, persiste; (5) como B, intento de editar un ejercicio privado de un
+    tercer trainer no-admin falla — el admin no debe poder tocar bibliotecas privadas ajenas;
+    (6) verificación visual en dark y claro, 375×812, del flujo completo. **(7) Repetir los
+    puntos 1 y 4 (los que dependen de qué ve cada rol en la UI) también en `/dashboard/routines?
+    tab=biblioteca`**, el segundo consumidor de `ExerciseLibrary` descubierto en Fase 1 (spec
+    sección 0.1) — no alcanza con probar solo `/dashboard/library`, son dos puntos de entrada
+    independientes al mismo componente. Limpieza final: borrar el ejercicio global temporal,
+    las cuentas A y B, confirmar con una consulta que no quedó nada.
+  - **Acceptance criteria:** Los 7 puntos confirmados con evidencia real, no asumidos:
+    1. ✅ A2 en la UI (`/dashboard/library`): sin botón/badge en el global — confirmado por DOM.
+    2. ✅ A2, bypass directo: `{"error":"No autorizado"}`, fila releída de la base sin cambios.
+    3. ✅ A2, regresión: creó y editó su propio ejercicio, `youtube_url` persistido en base.
+    4. ✅ B2 en la UI (`/dashboard/library`): botón + badge "Compartida" (DOM), edita
+       `youtube_url`, **persistencia confirmada releyendo la fila de la base**.
+    5. ✅ B2 intentando editar el ejercicio propio de A2:
+       `{"error":"Este ejercicio no es global — usá la edición normal."}`, fila de A2 sin
+       cambios en base.
+    6. ✅ Verificación visual real en dark y claro, 375×812 (`getComputedStyle`: card/nombre/
+       badge en los valores esperados de cada modo).
+    7. ✅ Puntos 1 y 4 repetidos en `/dashboard/routines?tab=biblioteca` — idénticos a
+       `/dashboard/library` para ambos roles.
+  - **Hallazgo metodológico real, documentado en el spec (sección 4.1):** la primera pasada con
+    dos tabs en paralelo (una por cuenta) dio un falso resultado — dos tabs del mismo navegador
+    comparten sesión/cookies de Supabase, así que la segunda tab terminó autenticada como la
+    primera cuenta, no la suya. Detectado antes de concluir que era un bug (se verificó el
+    nombre de cuenta logueada en la tab antes de interpretar el resultado), corregido con login
+    secuencial en una sola tab.
+  - **Verification:** Reporte de resultado de cada punto, con evidencia de base de datos, no
+    solo de UI. `tsc`/`build` finales limpios (con `.next` limpiado antes de la corrida).
   - **Dependencies:** Checkpoint Fase 2.
-  - **Files:** `components/trainer/ActiveAssignmentCard.tsx`.
-  - **Estimated scope:** M.
-
-### Checkpoint: Fase 3 — COMPLETADO
-- [x] `tsc`/`build` limpios. Card destacada y todo el texto/botones dark-aware, verificado con
-  `getComputedStyle` real sobre datos de producción (trainer + alumno + rutina + asignación de
-  prueba, creados y luego borrados): verde-400 ("Rutina activa"), brand-300 (chips de días,
-  "Editar días", "Ver rutina completa"), ámbar-400/azul-400/rojo-400 (footer). Todas las
-  acciones verificadas funcionando igual que antes, incluyendo el flujo completo de "Editar
-  días" → togglear → guardar → confirmado persistido tras recargar. Una falsa alarma descartada
-  (doble-clic sincrónico del propio script de prueba, no bug real). Un bug real de especificidad
-  CSS encontrado en revisión (mismo patrón que los chips de la Fase 1, tratado igual): el fondo
-  `#2A2A40` del panel "Editar días" perdía contra `.dark .bg-white` y solo se veía bien por
-  coincidencia — corregido con `data-elevated` + regla dirigida, verificado `rgb(42,42,64)`
-  exacto con datos reales. Cuenta, alumno y rutina de prueba borrados de producción (dos
-  rondas).
-
-### Fase 4: Lista de plantillas (`TemplateLibrary.tsx` + `templates/page.tsx`)
-
-- [x] **Task 8: Dark mode completo de la lista — COMPLETADO**
-  - **Descripción:** `TemplateLibrary.tsx` no tenía ningún `dark:` — completado en contador de
-    ejercicios (`dark:text-brand-300`)/alumnos (`dark:text-green-400`), separador (`·`,
-    `dark:text-white/20`), botones de ícono. "Editar" (`primary`) vs. "Asignar" (`secondary`)
-    verificado distinguible tras el fix de `Button.tsx` de la Fase 0, con datos reales.
-    `templates/page.tsx`: **no necesitó cambios** — el `<h1>` (`text-gray-900`) ya está cubierto
-    por la regla global, contrario a lo que este plan asumía sin haberlo verificado.
-  - **2 hallazgos de criterio, no bugs nuevos, correcciones a supuestos usados en fases
-    anteriores** (documentados en spec sección 4.1): (1) las reglas globales `.dark
-    .text-gray-XXX` solo cubren 300-900, nunca 100/200 — encontrado y corregido un caso real
-    (el separador "·"), auditadas las fases previas sin otras instancias; (2) las reglas
-    globales nunca cubren variantes `hover:` (apuntan a la clase plana, Tailwind genera un
-    selector distinto para `hover:clase`) — fix suplementario de baja severidad (solo estado
-    hover, no legibilidad base) aplicado en `TemplateForm.tsx` (Fase 1, ya aprobada) y en los
-    botones de ícono de este archivo.
-  - **Acceptance criteria:**
-    - [x] Sin ningún `text-gray-XXX`/color fijo sin `dark:` remanente en ambos archivos.
-    - [x] "Editar" vs. "Asignar" siguen distinguiéndose claramente en dark.
-    - [x] Duplicar/eliminar/editar/asignar siguen funcionando exactamente igual que hoy.
-  - **Verification:** `npx tsc --noEmit`; `npm run build`; `getComputedStyle` real sobre datos
-    de producción (h1, contador, botones); prueba funcional real de duplicar/eliminar;
-    verificación en 375×812 Android/Chrome emulado.
-  - **Dependencies:** Checkpoint Fase 3.
-  - **Files:** `components/trainer/TemplateLibrary.tsx`, `components/trainer/TemplateForm.tsx`
-    (fix suplementario de hover), `app/dashboard/templates/page.tsx` (sin cambios).
-  - **Estimated scope:** S.
-
-### Checkpoint: Fase 4 — COMPLETADO
-- [x] `tsc`/`build` limpios. Lista de plantillas completamente dark-aware, verificado con
-  `getComputedStyle` real. Jerarquía Editar/Asignar intacta. Duplicar y eliminar probados
-  funcionando igual que antes con datos reales. Verificado en 375×812 Android/Chrome emulado.
-  Cuenta y rutinas de prueba borradas de producción.
-
-### Fase 5: QA final
-
-- [x] **Task 9: Verificación manual completa end-to-end — COMPLETADO**
-  - **Descripción:** Flujo funcional completo verificado con datos reales de producción en
-    375×812 Android/Chrome emulado, modo oscuro: crear rutina → agregar ejercicio vía picker →
-    corregir mismatch → asignar bloque A (`#60a5fa` confirmado) → guardar → asignar a alumno →
-    ver `ActiveAssignmentCard` → exportar PDF (modal con preview real) → editar (persistido,
-    confirmado en lista) → eliminar (confirmado, `EmptyState`). Toggle de dark mode probado
-    explícitamente: default oscuro reconfirmado con `localStorage` limpio real (cuenta nueva);
-    toggle a "Claro" persiste tras reload completo; modo claro sin regresión (`#9CA3AF`
-    original intacto en "Agregar ejercicio"). Landing/login reconfirmados sin `.dark` con SO en
-    oscuro y `localStorage` limpio. Heading levels revisados (h1→h2→h3, sin saltos).
-  - **Hallazgo fuera de alcance, documentado y NO corregido**: botones de ícono
-    (duplicar/eliminar) de `TemplateLibrary.tsx`, área táctil real ~26×26px — preexistente, no
-    introducido por este rediseño, ajustarlo no estaba aprobado en ninguna tarea de este plan.
-  - **Acceptance criteria:** Todos los Success Criteria del spec cumplidos con evidencia real.
-  - **Verification:** `tsc`/`build` limpios. Cuenta y alumno de prueba borrados de producción.
-  - **Dependencies:** Checkpoint Fase 4.
-  - **Files:** ninguno (solo verificación).
+  - **Files:** ninguno (solo verificación) + scripts temporales de setup/cleanup + página de
+    prueba `qa-bypass-test`, todos borrados al terminar.
   - **Estimated scope:** M.
 
 ### Checkpoint final — COMPLETADO
-- [x] Todos los Success Criteria del spec cumplidos con evidencia real.
-- [x] Ninguna lógica de negocio cambiada en ningún archivo (excepto el default de tema,
-  Fase 0.2, ya verificado explícitamente y reconfirmado en Task 9).
-- [x] Verificado en mobile real (375×812 Android/Chrome emulado) en cada fase, no solo al
-  final.
+- [x] Todos los Success Criteria del spec cumplidos con evidencia real (marcados en el spec).
+- [x] Ningún ejercicio global real de producción tocado durante las pruebas — todo sobre
+  registros temporales.
+- [x] Cuentas de prueba (A2, B2) y ejercicio temporal borrados de producción, verificado con
+  una consulta antes/después. Scripts de setup/cleanup y la página `qa-bypass-test` — todos
+  borrados, sin restos en `scripts/` ni en el árbol de rutas.
 
 ## Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Fase 0.2 aplicada a medias (solo `app/layout.tsx` o solo `app/dashboard/layout.tsx`) reintroduce un flash oscuro→claro | Alto | Task 2 exige explícitamente que ambos archivos cambien en el mismo checkpoint, con prueba manual de `localStorage` limpio, no solo lectura de código |
-| Arreglar `Button.tsx` (Fase 0.1) afecta visualmente pantallas fuera de alcance (Alumnos, Chat, Stats) | Bajo (ya resuelto como Open Question en el spec: se acepta, es pura mejora) | Ninguna acción adicional — documentado como aceptado |
-| `.btn-glow-hover` depende de `--accent` scoped a la landing y no está disponible en el armador | Medio | Task 3 verifica esto explícitamente antes de aplicar la clase; si depende de la variable de la landing, se define una equivalente local al dashboard en vez de ensanchar el radio de esa variable |
-| Reducir "Agregar ejercicio" cae por debajo del mínimo de área táctil en mobile | Medio | Materializado: `h-10` (el valor original de este plan) sí caía debajo del mínimo — corregido a `h-11` (44px) en la implementación, medido y confirmado en 375×812 |
-| Cambios de clases en el banner de error (Task 4) afectan sin querer la lógica de scroll ya commiteada | Medio (mismo tipo de regresión ya vista antes en esta app) | Task 4 exige reproducir el mismo escenario de validación que disparó el fix original y confirmar que el comportamiento de scroll no cambió |
-| Browser pane vuelve a fallar composición durante alguna fase | Medio (ya pasó varias veces en este proyecto) | Mismo fallback ya establecido: Chrome headless + `--virtual-time-budget`, o verificación estructural por CSSOM/computed styles |
-| Verificación funcional se salta por apuro al ser "solo" cambios visuales | Alto si ocurre (el spec es explícito en que la lógica no debe tocarse) | Cada tarea de los 5 archivos incluye un paso de verificación funcional explícito, no solo visual |
+| Falso-positivo de éxito (0 filas afectadas reportado como éxito) — bug ya identificado en `updateLibraryExerciseAction` | Alto si se repite en la función nueva | Task 1 exige explícitamente confirmar filas afectadas antes de devolver `{ success: true }` |
+| Admin termina pudiendo editar bibliotecas privadas de otros trainers por un chequeo incompleto | Alto (cruza un límite de privacidad que el spec marca explícitamente como línea roja) | Task 1 re-lee `is_global` server-side antes de tocar la fila; Task 7 prueba explícitamente el caso "admin intenta editar ejercicio privado ajeno" y debe fallar |
+| Se edita o borra por error un ejercicio global real de producción durante las pruebas | Alto (dato curado real, no reversible trivialmente) | Task 7 usa exclusivamente un registro temporal creado para el test, nunca uno real; verificación explícita antes de cualquier UPDATE/DELETE de prueba |
+| Dark mode de `ExerciseModal` rompe la legibilidad de los chips de categoría/nivel (colores dinámicos inline) | Medio | Task 5/6 verifican visualmente cada grupo de chips en dark, contraste calculado puntual si algún color falla |
+| Browser pane no compone frames (limitación recurrente ya documentada en este proyecto) | Medio | Mismo fallback ya usado: verificación por CSSOM/`getComputedStyle` con recálculo forzado si hace falta, o Chrome headless |
 
 ## Open Questions
 
-Ninguna — spec aprobado sin pendientes (Open Questions del spec ya resueltas con la opción
-recomendada, ver `specs/template-form-redesign.md`).
+Ninguna — spec aprobado sin pendientes.

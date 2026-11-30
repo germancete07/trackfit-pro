@@ -47,6 +47,10 @@ export async function trainerLogSessionAction(
     student_id: studentId,
     session_id: sessionId,
     weight_kg: ex.weightKg,
+    // La carga del entrenador reemplaza el detalle por serie que hubiera
+    actual_weights: null,
+    actual_reps: null,
+    actual_seconds: null,
     completed_sets: ex.completedSets,
     rpe: ex.rpe,
     logged_at: now,

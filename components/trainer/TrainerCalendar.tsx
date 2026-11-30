@@ -1,11 +1,13 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TrainerManualSessionModal } from "@/components/trainer/TrainerManualSessionModal";
+import { localDateStr } from "@/lib/dates";
 
 export interface CalendarSession {
   id: string;
@@ -84,14 +86,14 @@ function buildGrid(ym: string): string[] {
   const dates: string[] = [];
   for (let i = startOffset; i > 0; i--) {
     const d = new Date(first); d.setDate(first.getDate() - i);
-    dates.push(d.toISOString().split("T")[0]);
+    dates.push(localDateStr(d));
   }
   for (let d = 1; d <= last.getDate(); d++) {
     dates.push(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
   }
   for (let i = 1; i <= endOffset; i++) {
     const d = new Date(last); d.setDate(last.getDate() + i);
-    dates.push(d.toISOString().split("T")[0]);
+    dates.push(localDateStr(d));
   }
   while (dates.length < 42) {
     const last2 = dates[dates.length - 1];
@@ -147,20 +149,20 @@ function SessionMenu({ session, date, top, left, onOpenManual, onClose }: MenuPr
           onClick={onClose}
           style={{ display: "block", padding: "10px 16px", fontSize: 14, color: "#374151", textDecoration: "none" }}
         >
-          📋 Ver rutina
+          Ver rutina
         </Link>
         <Link
           href={`/dashboard/chat?student=${session.student_id}`}
           onClick={onClose}
           style={{ display: "block", padding: "10px 16px", fontSize: 14, color: "#374151", textDecoration: "none" }}
         >
-          💬 Escribir mensaje
+          Escribir mensaje
         </Link>
         <div
           onClick={() => { onClose(); onOpenManual(session.student_id, session.student_name, date); }}
           style={{ padding: "10px 16px", cursor: "pointer", fontSize: 14, color: "#534AB7" }}
         >
-          ➕ Cargar sesión manual
+          Cargar sesión manual
         </div>
       </div>
     </>,
@@ -325,7 +327,7 @@ export function TrainerCalendar({ sessions, currentMonth, today, initialView = "
                         {/* Completed indicator */}
                         {aggStatus === "completed" && (
                           <span className="text-[9px] text-center font-semibold" style={{ color: aggStyle.text }}>
-                            ✓ Todos
+                            Todos
                           </span>
                         )}
                         {aggStatus === "today_pending" && daySessions.some(s => getStatus(s, today) === "completed") && (
@@ -407,7 +409,7 @@ export function TrainerCalendar({ sessions, currentMonth, today, initialView = "
                         <p className="text-xs text-gray-400 truncate">
                           {s.routine_day_name ?? s.session_name ?? "Sin rutina"}
                           {st === "completed" && time && (
-                            <span className="ml-1.5 text-green-600 font-semibold">· {time} ✓</span>
+                            <span className="ml-1.5 text-green-600 font-semibold">· {time}</span>
                           )}
                           {s.logged_by_trainer && (
                             <span className="ml-1.5 text-brand-500 font-semibold">· Cargado por vos</span>
@@ -470,7 +472,7 @@ export function TrainerCalendar({ sessions, currentMonth, today, initialView = "
             if (dates.length === 0) {
               return (
                 <div className="text-center py-14 flex flex-col items-center gap-2">
-                  <p className="text-2xl">📅</p>
+                  <CalendarDays className="h-10 w-10 text-ink-muted" aria-hidden />
                   <p className="text-sm font-semibold text-gray-700">Sin rutinas este mes</p>
                   <p className="text-xs text-gray-400">No hay sesiones programadas en {MONTHS_ES[ym_m - 1].toLowerCase()} {ym_y}.</p>
                 </div>

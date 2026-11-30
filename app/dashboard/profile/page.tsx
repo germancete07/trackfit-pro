@@ -4,6 +4,7 @@ import { AvatarUpload } from "@/components/shared/AvatarUpload";
 import { ProfileForm } from "@/components/shared/ProfileForm";
 import { StudentProfilePage } from "@/components/student/StudentProfilePage";
 import type { Profile, BodyMeasurement, ProgressPhoto, VideoCorrection } from "@/lib/types";
+import { withSignedPhotoUrls } from "@/lib/progressPhotos";
 
 export default async function ProfilePage({
   searchParams,
@@ -49,7 +50,7 @@ export default async function ProfilePage({
       .select("*")
       .eq("student_id", user.id)
       .order("taken_at", { ascending: false });
-    photos = data;
+    photos = await withSignedPhotoUrls(supabase, data);
   } else if (tab === "videos") {
     const { data } = await supabase
       .from("video_corrections")

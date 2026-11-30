@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
@@ -54,19 +55,20 @@ function ToastItem({ toast }: { toast: Toast }) {
 
   return (
     <div
+      role={toast.type === "error" ? "alert" : "status"}
       className={cn(
         "flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl shadow-black/20 border text-sm font-medium transition-all duration-300 pointer-events-auto",
         visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2",
         {
-          success: "bg-white dark:bg-[#1E1E2E] border-green-100 dark:border-green-800 text-gray-800 dark:text-white",
-          error:   "bg-white dark:bg-[#1E1E2E] border-red-100 dark:border-red-800 text-gray-800 dark:text-white",
-          info:    "bg-white dark:bg-[#1E1E2E] border-brand-200 dark:border-brand-800 text-gray-800 dark:text-white",
+          success: "bg-surface-2 border-line-strong text-ink",
+          error:   "bg-surface-2 border-line-strong text-ink",
+          info:    "bg-surface-2 border-line-strong text-ink",
         }[toast.type]
       )}
     >
-      <span className="text-base">
-        {toast.type === "success" ? "✓" : toast.type === "error" ? "✕" : "ℹ"}
-      </span>
+      {toast.type === "success" ? <CircleCheck className="h-5 w-5 flex-shrink-0 text-success" aria-hidden />
+        : toast.type === "error" ? <CircleAlert className="h-5 w-5 flex-shrink-0 text-danger" aria-hidden />
+        : <Info className="h-5 w-5 flex-shrink-0 text-accent" aria-hidden />}
       {toast.message}
     </div>
   );

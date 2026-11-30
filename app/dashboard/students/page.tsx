@@ -6,23 +6,16 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
 import { ActiveStudentList } from "@/components/trainer/ActiveStudentList";
+import { addDays, mondayOf, todayAR } from "@/lib/dates";
 
-function todayStr() {
-  return new Date().toISOString().split("T")[0];
-}
+const todayStr = todayAR;
 
 function daysAgoStr(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split("T")[0];
+  return addDays(todayAR(), -n);
 }
 
 function weekStartStr() {
-  const d = new Date();
-  const dow = d.getDay();
-  const diff = dow === 0 ? -6 : 1 - dow;
-  d.setDate(d.getDate() + diff);
-  return d.toISOString().split("T")[0];
+  return mondayOf(todayAR());
 }
 
 type StatusColor = "green" | "yellow" | "gray" | "red";

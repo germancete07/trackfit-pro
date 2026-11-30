@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { PlanInfo } from "@/components/trainer/PlanInfo";
 import type { Profile } from "@/lib/types";
+import { LogoutButton } from "@/components/shared/LogoutButton";
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -54,6 +55,7 @@ export default async function SettingsPage() {
             Notificaciones
           </Button>
         </Link>
+        <LogoutButton />
       </Card>
 
       {profile.role === "trainer" && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { EllipsisVertical } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { TrainerManualSessionModal } from "./TrainerManualSessionModal";
 import { archiveStudentAction } from "@/app/dashboard/students/actions";
+import { todayAR } from "@/lib/dates";
 
 export interface StudentRow {
   id: string;
@@ -18,10 +20,10 @@ export interface StudentRow {
 }
 
 const DOT: Record<StudentRow["status"], string> = {
-  green: "bg-green-500",
-  yellow: "bg-yellow-400",
-  gray: "bg-gray-300",
-  red: "bg-red-500",
+  green: "bg-success",
+  yellow: "bg-warning",
+  gray: "bg-ink-muted",
+  red: "bg-danger",
 };
 
 type MenuState = { id: string; top: number; left: number } | null;
@@ -75,32 +77,32 @@ export function ActiveStudentList({ students }: { students: StudentRow[] }) {
         left: menu.left,
         zIndex: 99999,
         width: 210,
-        background: "white",
+        background: "rgb(var(--surface-2))",
         borderRadius: 12,
-        border: "1px solid #e5e7eb",
+        border: "1px solid var(--line-strong)",
         boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
         overflow: "hidden",
       }}
     >
       <MenuItem
-        label="👤 Ver perfil"
+        label="Ver perfil"
         onClick={() => { setMenu(null); router.push(`/dashboard/students/${menu.id}`); }}
       />
       <MenuItem
-        label="📋 Registrar sesión"
+        label="Registrar sesión"
         onClick={() => { setShowManual(menu.id); setMenu(null); }}
       />
       <MenuItem
-        label="💬 Enviar mensaje"
+        label="Enviar mensaje"
         onClick={() => { setMenu(null); router.push(`/dashboard/chat?student=${menu.id}`); }}
       />
       <MenuItem
-        label="📅 Asignar rutina"
+        label="Asignar rutina"
         onClick={() => { setMenu(null); router.push(`/dashboard/routines?assignTo=${menu.id}`); }}
       />
-      <div style={{ height: 1, background: "#f3f4f6" }} />
+      <div style={{ height: 1, background: "var(--line)" }} />
       <MenuItem
-        label="🗃️ Archivar alumno"
+        label="Archivar alumno"
         danger
         onClick={() => archiveStudent(menu.id, students.find(s => s.id === menu.id)?.full_name ?? "")}
       />
@@ -114,23 +116,25 @@ export function ActiveStudentList({ students }: { students: StudentRow[] }) {
         {students.map(s => (
           <Card key={s.id} padding="sm" className="flex items-center gap-3">
             <Link href={`/dashboard/students/${s.id}`} className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="relative h-10 w-10 rounded-full bg-brand-100 overflow-hidden flex items-center justify-center flex-shrink-0">
+              <div className="relative h-10 w-10 flex-shrink-0">
+                <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-accent/15">
                 {s.avatar_url
                   ? <img src={s.avatar_url} alt={s.full_name} className="h-full w-full object-cover" />
-                  : <span className="text-brand-600 font-bold">{s.full_name?.charAt(0).toUpperCase() ?? "?"}</span>}
-                <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${DOT[s.status]}`} />
+                  : <span className="font-bold text-accent">{s.full_name?.charAt(0).toUpperCase() ?? "?"}</span>}
+                </span>
+                <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface ${DOT[s.status]}`} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">{s.full_name || "(Sin nombre)"}</p>
+                <p className="text-sm font-semibold text-ink truncate">{s.full_name || "(Sin nombre)"}</p>
                 <p className={`text-xs font-medium truncate ${s.subClass}`}>{s.subText}</p>
               </div>
             </Link>
             <button
               onClick={e => openMenu(e, s.id)}
-              style={{ touchAction: "manipulation", cursor: "pointer", background: "none", border: "none", padding: "8px", fontSize: 20, lineHeight: 1, color: menu?.id === s.id ? "#534AB7" : "#9ca3af" }}
-              aria-label="Opciones"
+              className={`flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl hover:bg-ink/5 ${menu?.id === s.id ? "text-accent" : "text-ink-muted"}`}
+              aria-label={`Opciones de ${s.full_name || "alumno"}`}
             >
-              ⋮
+              <EllipsisVertical className="h-5 w-5" aria-hidden />
             </button>
           </Card>
         ))}
@@ -142,7 +146,7 @@ export function ActiveStudentList({ students }: { students: StudentRow[] }) {
         <TrainerManualSessionModal
           studentId={manualStudent.id}
           studentName={manualStudent.full_name}
-          defaultDate={new Date().toISOString().split("T")[0]}
+          defaultDate={todayAR()}
           onClose={() => setShowManual(null)}
         />
       )}
@@ -160,12 +164,12 @@ function MenuItem({ label, onClick, danger }: { label: string; onClick: () => vo
         textAlign: "left",
         padding: "11px 16px",
         fontSize: 14,
-        color: danger ? "#E24B4A" : "#111827",
+        color: danger ? "rgb(var(--danger))" : "rgb(var(--ink))",
         background: "none",
         border: "none",
         cursor: "pointer",
       }}
-      onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.04)")}
+      onMouseEnter={e => (e.currentTarget.style.background = "rgb(var(--ink) / 0.06)")}
       onMouseLeave={e => (e.currentTarget.style.background = "none")}
     >
       {label}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -19,7 +20,7 @@ export default function DashboardError({
   return (
     <div className="px-4 py-12 flex flex-col items-center gap-4">
       <Card padding="lg" className="w-full max-w-sm flex flex-col items-center gap-4 text-center">
-        <div className="text-5xl">😕</div>
+        <CircleAlert className="h-10 w-10 text-ink-muted" aria-hidden />
         <div>
           <h2 className="text-lg font-bold text-gray-900 mb-1">Algo falló</h2>
           <p className="text-sm text-gray-500">

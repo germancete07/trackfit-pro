@@ -101,7 +101,7 @@ export interface TrainingDay {
 
 export interface Session {
   id: string;
-  trainer_id: string;
+  trainer_id: string | null;
   student_id: string;
   name: string;
   scheduled_date: string | null;
@@ -163,10 +163,11 @@ export interface ExerciseLog {
   weight_kg: number | null;
   completed_sets: number | null;
   target_reps: number[] | null;
-  actual_reps: number[] | null;
+  actual_reps: (number | null)[] | null;
   measure_type: "reps" | "time";
   target_seconds: number[] | null;
-  actual_seconds: number[] | null;
+  actual_seconds: (number | null)[] | null;
+  actual_weights: (number | null)[] | null;
   rpe: number | null;
   comment: string | null;
   logged_at: string;
@@ -235,7 +236,7 @@ export interface BodyMeasurement {
 export interface ProgressPhoto {
   id: string;
   student_id: string;
-  trainer_id: string;
+  trainer_id: string | null;
   photo_url: string;
   photo_type: "front" | "side" | "back";
   taken_at: string;

@@ -14,11 +14,11 @@ export function Badge({ variant = "default", className, children }: BadgeProps) 
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
         {
-          default: "bg-gray-100 text-gray-700",
-          success: "bg-green-100 text-green-700",
-          warning: "bg-yellow-100 text-yellow-700",
-          danger: "bg-red-100 text-red-700",
-          info: "bg-brand-50 text-brand-600",
+          default: "bg-ink/5 text-ink-muted",
+          success: "bg-success/10 text-success",
+          warning: "bg-warning/10 text-warning",
+          danger: "bg-danger/10 text-danger",
+          info: "bg-accent/10 text-accent",
         }[variant],
         className
       )}

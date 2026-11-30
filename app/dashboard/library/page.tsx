@@ -8,7 +8,7 @@ export default async function LibraryPage() {
   if (!user) redirect("/login");
 
   const { data: profile } = await supabase
-    .from("profiles").select("role").eq("id", user.id).single();
+    .from("profiles").select("role, is_admin").eq("id", user.id).single();
   if (profile?.role !== "trainer") redirect("/dashboard");
 
   const { data: exercises } = await supabase
@@ -20,7 +20,7 @@ export default async function LibraryPage() {
   return (
     <div className="px-4 py-5 flex flex-col gap-4">
       <h1 className="text-xl font-black text-gray-900">Biblioteca de ejercicios</h1>
-      <ExerciseLibrary exercises={exercises ?? []} trainerId={user.id} />
+      <ExerciseLibrary exercises={exercises ?? []} trainerId={user.id} isAdmin={profile?.is_admin ?? false} />
     </div>
   );
 }

@@ -59,8 +59,15 @@ export function buildSessionSlots(
 
 export type RoutineDayInfo = { id: string; day_number: number; name: string };
 
+/**
+ * `trainerId` es null cuando el alumno se autoasigna una rutina oficial de la
+ * biblioteca: esas sesiones no tienen entrenador (v40). Las policies
+ * `sessions_self_insert` y `assignments_self_insert` sólo dejan insertar con
+ * trainer_id NULL, así que el null acá no es un caso raro sino el del
+ * alumno independiente.
+ */
 export function buildSessionRows(
-  trainerId: string,
+  trainerId: string | null,
   studentId: string,
   templateName: string,
   assignmentId: string,

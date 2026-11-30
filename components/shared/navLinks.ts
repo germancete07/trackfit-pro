@@ -24,6 +24,7 @@ const today: NavLink = { href: "/dashboard", label: "Hoy", icon: Dumbbell, exact
 const progress: NavLink = { href: "/dashboard/progress", label: "Progreso", icon: TrendingUp, also: ["/dashboard/history"] };
 const calendar: NavLink = { href: "/dashboard/calendar", label: "Calendario", icon: CalendarDays };
 const myRoutines: NavLink = { href: "/dashboard/my-sessions", label: "Rutinas", icon: ClipboardList };
+const routineLibrary: NavLink = { href: "/dashboard/routine-library", label: "Biblioteca", icon: BookOpen };
 
 const trainerPrimary: NavLink[] = [
   { href: "/dashboard", label: "Inicio", icon: House, exact: true },
@@ -58,11 +59,12 @@ export function navFor(profile: Pick<Profile, "role" | "trainer_id">): NavConfig
       desktop: [today, myRoutines, calendar, progress, chat],
     };
   }
-  // Independiente: en la Fase 3 se suma Biblioteca
+  // Independiente: sin Chat (no tiene con quién) y con la Biblioteca pública,
+  // que es de donde saca sus rutinas. Cinco pestañas es el tope en celular.
   return {
-    mobile: [today, myRoutines, calendar, progress, profileLink],
+    mobile: [today, myRoutines, routineLibrary, progress, profileLink],
     more: [],
-    desktop: [today, myRoutines, calendar, progress],
+    desktop: [today, myRoutines, routineLibrary, calendar, progress],
   };
 }
 

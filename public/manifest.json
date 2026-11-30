@@ -4,6 +4,7 @@
   "short_name": "TrackFit",
   "description": "Tu entrenamiento, registrado y con progreso a la vista",
   "lang": "es-AR",
+  "dir": "ltr",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
@@ -17,5 +18,55 @@
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Entrenar hoy",
+      "short_name": "Entrenar",
+      "description": "Ir directo a la sesión de hoy",
+      "url": "/dashboard"
+    },
+    {
+      "name": "Mi progreso",
+      "short_name": "Progreso",
+      "description": "Ver volumen, récords y constancia",
+      "url": "/dashboard/progress"
+    },
+    {
+      "name": "Mis rutinas",
+      "short_name": "Rutinas",
+      "description": "Ver las sesiones programadas",
+      "url": "/dashboard/my-sessions"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/landing/inicio.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Tu sesión de hoy, lista para empezar"
+    },
+    {
+      "src": "/landing/entrenar.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Cargá peso y reps serie por serie"
+    },
+    {
+      "src": "/landing/progreso.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Volumen, récords y constancia"
+    },
+    {
+      "src": "/landing/entrenador.png",
+      "sizes": "1920x1140",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Panel del entrenador"
+    }
   ]
 }

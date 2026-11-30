@@ -53,7 +53,7 @@ export function MeasurementsChart({ measurements }: Props) {
           return (
             <g key={i}>
               <line x1={PAD.left} x2={PAD.left + chartW} y1={y} y2={y} stroke="#f3f4f6" strokeWidth={1} />
-              <text x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize={8} fill="#9ca3af">
+              <text className="tabular-nums" x={PAD.left - 4} y={y + 4} textAnchor="end" fontSize={8} fill="#9ca3af">
                 {v % 1 === 0 ? v : v.toFixed(1)}
               </text>
             </g>
@@ -75,7 +75,7 @@ export function MeasurementsChart({ measurements }: Props) {
         {[0, Math.floor((points.length - 1) / 2), points.length - 1]
           .filter((v, i, a) => a.indexOf(v) === i)
           .map(i => (
-            <text key={i} x={px(i)} y={H - 4} textAnchor="middle" fontSize={8} fill="#9ca3af">
+            <text key={i} className="tabular-nums" x={px(i)} y={H - 4} textAnchor="middle" fontSize={8} fill="#9ca3af">
               {points[i].date.slice(5)}
             </text>
           ))}

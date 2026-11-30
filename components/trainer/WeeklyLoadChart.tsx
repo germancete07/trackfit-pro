@@ -19,7 +19,7 @@ export function WeeklyLoadChart({ weeks }: { weeks: WeekPoint[] }) {
       </div>
       <div className="sr-only"><table>
         <caption>Volumen semanal</caption>
-        <tbody>{weeks.map(w => <tr key={w.week}><th scope="row">{w.week}</th><td>{formatNumber(w.value)} kg</td></tr>)}</tbody>
+        <tbody>{weeks.map(w => <tr key={w.week}><th scope="row" className="tabular-nums">{w.week}</th><td className="tabular-nums">{formatNumber(w.value)} kg</td></tr>)}</tbody>
       </table></div>
     </Card>
   );

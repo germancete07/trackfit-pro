@@ -1,6 +1,6 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient, isSupabaseAdminConfigError } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 
 export async function registerTrainerAction(formData: FormData) {
@@ -16,7 +16,18 @@ export async function registerTrainerAction(formData: FormData) {
     return { error: "La contraseña debe tener al menos 8 caracteres." };
   }
 
-  const supabase = createAdminClient();
+  // Sin este catch, una env var faltante escapa del Server Action y Next
+  // renderiza app/error.tsx — el usuario ve "Algo salió mal" y no hay forma de
+  // distinguir un problema de configuración de un bug del registro.
+  let supabase: ReturnType<typeof createAdminClient>;
+  try {
+    supabase = createAdminClient();
+  } catch (e) {
+    if (!isSupabaseAdminConfigError(e)) throw e;
+    // Qué variable falta queda en el log del servidor, no en pantalla.
+    console.error("[register] Configuración incompleta:", e.message);
+    return { error: "El registro no está disponible en este momento. Probá de nuevo más tarde." };
+  }
 
   // Nunca se reutiliza una cuenta existente: quien se registra no probó ser dueño
   // del email, así que pisar su contraseña o su rol permitiría tomar cuentas ajenas.

@@ -386,13 +386,16 @@ END $$;
 
 COMMIT;
 
--- VERIFICACIÓN:
--- SELECT t.slug, t.goal, t.level, t.days_per_week, count(DISTINCT rd.id) AS dias,
---        count(te.id) AS ejercicios, t.is_published
+-- VERIFICACIÓN — subconsultas, NO joins: unir routine_days y template_exercises
+-- en la misma query multiplica el conteo de ejercicios por la cantidad de días.
+-- SELECT t.slug, t.days_per_week AS declara,
+--        (SELECT count(*) FROM public.routine_days rd WHERE rd.template_id = t.id) AS dias,
+--        (SELECT count(*) FROM public.template_exercises te WHERE te.template_id = t.id) AS ejercicios,
+--        (SELECT count(*) FROM public.template_exercises te WHERE te.template_id = t.id
+--           AND te.library_exercise_id IS NULL) AS sin_ficha,
+--        t.is_published
 --   FROM public.session_templates t
---   LEFT JOIN public.routine_days rd ON rd.template_id = t.id
---   LEFT JOIN public.template_exercises te ON te.template_id = t.id
---  WHERE t.is_official GROUP BY t.id ORDER BY t.goal, t.level;
+--  WHERE t.is_official ORDER BY t.goal, t.level;
 
 -- PUBLICAR (después de revisarlas):
 -- UPDATE public.session_templates SET is_published = true WHERE is_official;

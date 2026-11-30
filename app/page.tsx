@@ -20,7 +20,11 @@ import trainingShot from "@/public/landing/entrenar.png";
 const bebasNeue = Bebas_Neue({ weight: "400", subsets: ["latin", "latin-ext"] });
 const priceFormatter = new Intl.NumberFormat("es-AR");
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL;
-/** El registro libre se abre en la Fase 3, cuando haya verificación de email. */
+/**
+ * El alta libre ya está implementada con verificación de email
+ * (`registerStudentAction`). Este flag sigue existiendo para poder encenderla
+ * y apagarla sin deployar: ponelo en "open" cuando quieras abrirla al público.
+ */
 const SELF_SIGNUP_OPEN = process.env.NEXT_PUBLIC_SELF_SIGNUP === "open";
 
 const title = "TrackFit Pro: entrená con un plan y medí tu progreso";

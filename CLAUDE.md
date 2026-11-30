@@ -44,6 +44,10 @@ Referencia de arquitectura y convenciones. Mantener corto: esto se carga en cada
 - Fotos de progreso: `progress_photos.photo_url` guarda el **path** del bucket; mostrar con `withSignedPhotoUrls` (`lib/progressPhotos.ts`).
 - Admin = solo `profiles.is_admin`. Los usuarios nuevos nacen `student` sin entrenador (`handle_new_user`, v39); rol y `trainer_id` los asigna el servidor, nunca el metadata.
 - Alumno independiente: `role='student'`, `trainer_id=NULL`; sus sesiones/asignaciones/medidas también llevan `trainer_id NULL` (v40/v41).
+- Dos altas distintas en `app/register/actions.ts`. `registerTrainerAction` usa `admin.createUser` con `email_confirm: true` (sin verificación, es el flujo viejo). `registerStudentAction` usa `supabase.auth.signUp` con el cliente público, que es lo único que dispara el mail de verificación. Respuesta siempre igual exista o no el email, para que no se pueda averiguar quién está registrado: Supabase devuelve un usuario con `identities: []` en vez de un error.
+- `profiles.signup_source` (`'self'` | `'trainer_invite'`, v45) lo escribe el servidor en el alta; está en la lista del guard, así que el usuario no puede cambiarlo.
+- Límite de intentos: `consumeRateLimit(bucket, limit)` de `lib/rateLimit.ts` sobre `consume_rate_limit` (v46). Guarda un **hash** de la IP, nunca la IP. Falla **abierto**: si no hay IP o la base no responde, deja pasar.
+- Configuración de Supabase que el código da por hecha: **Authentication → Email → Confirm email prendido** (sin eso el alta libre no verifica nada; el código lo detecta y lo avisa por log) y cada origen usado en `emailRedirectTo` cargado en **URL Configuration → Redirect URLs**, incluidos los Previews de Vercel.
 - Verificación: `npm run typecheck`, `npm run lint`, `npm run test:logic`, `python scripts/find-emoji.py`, `npm run test:db` (migraciones + RLS en Postgres embebido), `npm run build`.
 
 ## Triggers de Supabase (Database → Triggers)

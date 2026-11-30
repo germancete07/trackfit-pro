@@ -1,170 +1,112 @@
-# Criterios de diseño de las rutinas oficiales
+# Rutinas oficiales: evidencia, criterios y catálogo
 
-Estado: **propuesto**, a revisar por Germán antes de rehacer el seed.
+Estado: **propuesto**, falta el visto bueno de Germán. Reemplaza la primera versión.
 
-Para qué: el seed de `supabase/seed_official_routines.sql` salió sin criterio
-declarado y no respeta la forma de trabajar de la marca. Este documento fija las
-reglas, con el respaldo que las sostiene, para que el seed se derive de acá y no
-al revés.
+Orden de prioridad: primero la evidencia, segundo el criterio de Germán. Donde la
+evidencia no distingue entre opciones, decide él. Donde lo contradice, se avisa (sección 3).
 
-Dos fuentes, en este orden:
+**Alcance del relevamiento:** referencias verificadas en PubMed, leídas a nivel de
+**resumen**, no de texto completo. Son mayormente adultos jóvenes y sanos. Antes de
+mostrarle una cita al usuario final hay que leer el trabajo entero.
 
-1. **El criterio de Germán.** Es el que manda. La literatura da rangos; adentro
-   de esos rangos decide el entrenador.
-2. **La evidencia.** Sirve para no salirse de rango y para poder defender cada
-   número si alguien pregunta.
+## 1. Correcciones a la versión anterior
 
----
+| Decía | Problema |
+|---|---|
+| "Más de 30 min de cardio conviene separarlo" | La fuente mide cardio hecho **antes** de la fuerza, efecto agudo, en varones entrenados, y la diferencia por duración no fue significativa. No sostiene la regla. Se elimina. |
+| "El cardio va siempre al final" | Vale para fuerza dinámica de piernas. El orden no cambió hipertrofia ni grasa. Deja de ser regla universal. |
+| ">60 s de descanso es mejor" | Beneficio chico, con intervalos que incluyen el cero. Es una tendencia. |
+| "Con 4 ejercicios no se llega al volumen útil" | Afirmación mía sin calcular. El volumen depende de series semanales por músculo, no de la cantidad de ejercicios. |
+| "El básico va solo" como regla general | La rutina de N. G. lo combina en el bloque A. Va solo cuando el objetivo es fuerza máxima. |
+| "Seis metaanálisis" como respaldo | Había leído fragmentos de buscador, y una cita estaba puesta de memoria. |
 
-## 1. Lo que hace hoy el seed, y por qué está mal
+## 2. Qué dice la evidencia
 
-Comparando contra las rutinas reales de la cuenta (ej. "Nicolas Gelmi"):
+Según PubMed:
 
-| | Seed actual | Rutinas reales | Regla |
+| Tema | Hallazgo | Aplicación |
+|---|---|---|
+| Volumen | Más series semanales, más músculo y fuerza, con rendimientos decrecientes, mucho más marcados en fuerza. Conviene contar 1 la serie directa y 0,5 la indirecta ([Pelland 2026](https://doi.org/10.1007/s40279-025-02344-w), 67 estudios; [Schoenfeld 2017](https://doi.org/10.1080/02640414.2016.1210197)) | Calcular series semanales por músculo de cada rutina |
+| Frecuencia | Casi no cambia hipertrofia a volumen igualado; sí ayuda a la fuerza ([Pelland 2026](https://doi.org/10.1007/s40279-025-02344-w); [Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)) | En fuerza, repetir los básicos en la semana |
+| Full body o dividida | Igual fuerza e hipertrofia a volumen igualado ([Ramos-Campo 2024](https://doi.org/10.1519/JSC.0000000000004774), 14 estudios) | Full body como base es defendible |
+| Carga | Fuerza: gana >80% 1RM. Hipertrofia: rango amplio de cargas ([Currier 2023](https://doi.org/10.1136/bjsports-2023-106807); [Lopez 2021](https://doi.org/10.1249/MSS.0000000000002585)) | Básicos de fuerza pesados; hipertrofia de 6 a 25 |
+| Cercanía al fallo | Importa para hipertrofia, poco para fuerza; análisis exploratorio ([Robinson 2024](https://doi.org/10.1007/s40279-024-02069-2)) | Fuerza lejos del fallo; hipertrofia cerca |
+| Orden | Mejora más lo que va primero; en hipertrofia da igual ([Nunes 2021](https://doi.org/10.1080/17461391.2020.1733672)) | El básico primero en fuerza |
+| Superseries | Menos tiempo con iguales adaptaciones. Agonista-antagonista es la mejor; mismo músculo baja el volumen. Más lactato y esfuerzo ([Zhang 2025](https://doi.org/10.1007/s40279-025-02176-8)) | Bloques sí; con cuidado en principiantes |
+| Descanso | Tendencia chica a favor de >60 s; nada claro pasados 90 s ([Singer 2024](https://doi.org/10.3389/fspor.2024.1429789)) | 60 a 120 s en accesorios |
+| Pirámide | No supera a las series fijas con volumen igualado ([Angleri 2017](https://doi.org/10.1007/s00421-016-3529-1)) | Se usa por preferencia |
+| Dropset | Hipertrofia similar en menos tiempo, base chica ([Sødal 2023](https://doi.org/10.1186/s40798-023-00620-5)) | Opcional, máquina o polea |
+| Variación | La sistemática ayuda; la excesiva o azarosa perjudica ([Kassiano 2022](https://doi.org/10.1519/JSC.0000000000004258)) | Básicos fijos por bloque, rotar accesorios |
+| Progresión | Subir carga o subir repeticiones funcionó igual en principiantes ([Chaves 2024](https://doi.org/10.1055/a-2256-5857)) | Doble progresión |
+| Descarga | Una semana sin entrenar no ayudó y perjudicó algo la fuerza; un solo ensayo, y fue cese total ([Coleman 2024](https://doi.org/10.7717/peerj.16777)) | No imponerla por defecto |
+| Circuitos | Menos grasa, más músculo, VO2máx y fuerza; parte son cambios pre-post ([Ramos-Campo 2021](https://doi.org/10.3390/biology10050377)) | Base de descenso y salud |
+| Descenso de peso | Ejercicio solo: −1,5 a −3,5 kg. La fuerza protege masa magra ([Bellicha 2021](https://doi.org/10.1111/obr.13256)) | No prometer lo que define la alimentación |
+| Fuerza + cardio y grasa | Combinado y aeróbico bajan más grasa absoluta que fuerza sola en ≥10 semanas; mismo día o separado da igual ([Lafontant 2025](https://doi.org/10.1080/15502783.2025.2507949)) | Respalda mezclarlos |
+| Interferencia | No afecta fuerza máxima ni hipertrofia; sí la explosiva, sobre todo en la misma sesión ([Schumann 2022](https://doi.org/10.1007/s40279-021-01587-7)). Fuerza primero mejora la fuerza de piernas ([Eddens 2018](https://doi.org/10.1007/s40279-017-0784-1)) | Separar cardio sólo de potencia |
+| Contraste / complejo | Mejor sprint corto, cambio de dirección y salto que fuerza sola, certeza baja o muy baja ([Thapa 2024](https://doi.org/10.1080/02640414.2024.2391657)). Para 1RM de sentadilla gana lo tradicional ([Marshall 2021](https://doi.org/10.1007/s40279-021-01430-z)) | Línea deportista aparte |
+
+Sin respaldo buscado, queda como criterio profesional: cuidar el agarre el día de peso
+muerto, bajo impacto como primera etapa, y 6 a 8 ejercicios por hora.
+
+## 3. Dónde la evidencia matiza a Germán
+
+1. **"Pecho-tríceps / espalda-bíceps / pierna 3 días nunca da resultados".** Demasiado
+   fuerte: a volumen igualado rinde parecido. La decisión de repartir es buena por otra
+   razón: permite juntar más series de calidad, da más práctica de los básicos y faltar un
+   día no borra un grupo muscular.
+2. **"Mínimo 3 ejercicios por músculo".** Lo que cuenta son las series semanales. Tres
+   ejercicios es un buen formato para un día dividido; en full body alcanza con uno o dos
+   por día repetidos en la semana.
+3. **Barra un día, mancuerna el otro.** Bien para accesorios. El básico que se quiere
+   progresar conviene mantenerlo todo el bloque.
+4. **Pirámide.** Válida, pero no superior.
+5. **Todo en bloques.** Bien para ahorrar tiempo; sube el esfuerzo percibido, así que el
+   principiante arranca con bloques de 2.
+6. **Cardio y fuerza mezclados para bajar de peso.** Respaldado.
+
+## 4. Reglas
+
+- 6 a 8 ejercicios por sesión de una hora.
+- Fuerza máxima: básico solo, 120 a 240 s, 3 a 6 reps, lejos del fallo. Resto en bloques.
+- Bloques: agonista-antagonista o inferior-superior; nunca dos del mismo músculo salvo
+  dropset o bombeo final buscado.
+- Un solo ejercicio de agarre exigente el día de peso muerto.
+- Hipertrofia: objetivo inicial de 10 o más series fraccionales semanales en los grupos
+  prioritarios. El umbral es orientativo. 3 días: empuje + pierna, tracción + pierna,
+  torso + pierna.
+- Descenso principiante: bloques fuerza + cardio sin impacto. Sin burpees, saltos ni soga.
+- Progresión: al completar el tope de reps en todas las series, subir la carga.
+- Potencia: fresco, primero, sin cardio previo, y sólo con base de fuerza.
+- Isométricos y cardio se cargan en **tiempo**. Máximo actual por serie: 300 s.
+
+## 5. Catálogo propuesto (18)
+
+| # | Rutina | Nivel | Días |
 |---|---|---|---|
-| Ejercicios por día | 4 en las de fuerza | 6 a 8 | **6 a 8**, nunca 4 |
-| Bloques / superseries | Ninguno | Todo en bloques A/B/C de 2–3 | **Bloques siempre que se pueda** |
-| Series en los básicos | Fijas (8-8-8) | Pirámide (12-10-8-8, 15-12-10) | **Pirámide descendente** |
-| Agarre en día de peso muerto | Remo con barra + dominadas | — | **Un solo ejercicio de grip fuerte** |
-| Variación de estímulo | Repite barra en días seguidos | Barra un día, mancuerna el otro | **Alternar implemento y ángulo** |
+| 1 | Full body inicio | Principiante | 2 |
+| 2 | Full body inicio | Principiante | 3 |
+| 3 | Full body general | Intermedio | 3 |
+| 4 | Full body general | Intermedio | 4 |
+| 5 | Full body avanzado, énfasis rotativo | Avanzado | 4 |
+| 6 | Full body mancuernas en casa | Principiante | 3 |
+| 7 | Full body express, 40 min | Intermedio | 3 |
+| 8 | Descenso sin impacto | Principiante | 3 |
+| 9 | Descenso sin impacto, etapa 2 | Principiante | 4 |
+| 10 | Descenso fuerza + cardio | Intermedio | 4 |
+| 11 | Salud general y movilidad | Principiante | 2 |
+| 12 | Fuerza full body | Principiante | 3 |
+| 13 | Fuerza full body | Intermedio | 4 |
+| 14 | Hipertrofia empuje/tracción con pierna repartida | Intermedio | 3 |
+| 15 | Hipertrofia torso/pierna | Intermedio | 4 |
+| 16 | Hipertrofia empuje/tracción/pierna | Avanzado | 5 |
+| 17 | Híbrida fuerza + resistencia | Intermedio | 4 |
+| 18 | Potencia y contraste para deportistas | Avanzado | 3 |
 
-Cuatro ejercicios en una rutina de 3 días es poco: no llega al volumen semanal
-con el que la evidencia muestra respuesta, y deja la sesión en media hora.
+## 6. Qué falta en la app
 
----
-
-## 2. Reglas
-
-### 2.1 Estructura de la sesión
-
-- **6 a 8 ejercicios** por sesión. Es lo que llena una hora real de gimnasio.
-  Con bloques o circuitos puede bajar a 6; todo por separado, 8 estira la sesión.
-- **Bloque A siempre arranca con el básico pesado**: sentadilla, peso muerto
-  (convencional o rumano), hip thrust, press banca o press militar.
-- **Los de fuerza máxima no van en superserie.** El primer ejercicio del día va
-  solo, con descanso completo. A partir del segundo, bloques.
-- **Bloques de 2 o 3 ejercicios**, combinando:
-  - agonista con antagonista (empuje con tirón), o
-  - miembro inferior con miembro superior.
-- **Variar el estímulo entre días.** Si el lunes fue barra, el jueves mancuerna.
-  Cambiar ángulos: plano, inclinado, declinado; agarre prono, neutro, supino.
-- **Día de peso muerto: cuidar el grip.** Un solo ejercicio que exija agarre
-  fuerte (remo o dominadas), no dos. El resto, máquina o polea.
-
-### 2.2 Por objetivo
-
-| Objetivo | Ejercicios/día | Básicos | Accesorios | Descanso |
-|---|---|---|---|---|
-| **Fuerza** | 6–8 | 1–2, pirámide 12-10-8-8 o 15-12-10 | 3×12–15 en bloque | 150–210s básico, 90s bloque |
-| **Hipertrofia** | 6–8 | 1, pirámide | 3 ejercicios por músculo objetivo (4 si es avanzado) | 90–120s |
-| **Recomposición** | 6–8 | 1 | series largas, bloques de 3 | 45–75s |
-| **Resistencia** | 6–8 | — | circuitos de 3, reps altas | 30–45s |
-
-### 2.3 Hipertrofia, detalle
-
-- **Mínimo 3 ejercicios** para el músculo que se quiere hacer crecer ese día.
-- **Máximo 4**, y sólo en avanzado.
-- Jugar con series y repeticiones entre ejercicios del mismo músculo: uno
-  pesado en 8, uno medio en 12, uno de bombeo en 15–20.
-- **Dropset sólo en avanzado**, y sólo en el último ejercicio del músculo, donde
-  la ejecución es más segura (máquina o polea, no barra libre).
-
-### 2.4 Híbrido y cardio
-
-- El cardio va **al final de la sesión**, nunca antes del trabajo de fuerza.
-- Si la sesión supera los 30 minutos de cardio, conviene separarlo en otro
-  momento del día.
-
----
-
-## 3. El respaldo
-
-### Volumen
-Hay relación dosis-respuesta entre series semanales por grupo muscular e
-hipertrofia, con resultados favorables por encima de ~9–10 series semanales
-([Schoenfeld, Ogborn y Krieger, 2017](https://pubmed.ncbi.nlm.nih.gov/27433992/)).
-Revisiones posteriores ubican el rango útil en **12–20 series semanales por
-grupo** en hombres jóvenes entrenados, sin diferencias claras entre volumen
-moderado y alto para cuádriceps y bíceps
-([revisión de volúmenes](https://jhk.termedia.pl/A-Systematic-Review-of-the-Effects-of-Different-Resistance-Training-Volumes-on-Muscle,158681,0,2.html)).
-
-**Por qué importa acá:** con 4 ejercicios y 3 series, una rutina de 3 días no
-llega a ese rango en casi ningún grupo. Con 6–8 ejercicios sí.
-
-### Frecuencia
-A volumen igualado, 2 y 3 sesiones semanales dan resultados similares: lo que
-manda es el volumen semanal total, no cómo se reparte
-([Schoenfeld, Grgic y Krieger, 2019](https://pubmed.ncbi.nlm.nih.gov/30558493/)).
-
-**Por qué importa acá:** justifica tener rutinas de 3, 4 y 5 días sin que una
-sea "la buena". El que entrena 3 días no está condenado, siempre que el volumen
-por sesión alcance.
-
-### Descansos
-Un metaanálisis bayesiano encontró un beneficio pequeño para descansos
-**mayores a 60 s**, sin diferencias apreciables pasados los 90 s
-([Singer et al., 2024](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11349676/)).
-
-**Por qué importa acá:** 90 s en los bloques de hipertrofia está bien elegido.
-Los 150–210 s de los básicos de fuerza son por recuperación neural, no por
-hipertrofia, y ahí la referencia es otra.
-
-### Superseries agonista-antagonista
-Un metaanálisis de 2025 concluye que las superseries **acortan la sesión sin
-perder volumen, activación, fuerza ni hipertrofia**, con una mejora grande en
-eficiencia (SMD 1.74). El subgrupo agonista-antagonista permite completar más
-repeticiones y preserva mejor el volumen que emparejar el mismo grupo muscular
-([Zhang et al., Sports Medicine, 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)).
-
-**Por qué importa acá:** es el respaldo directo de trabajar en bloques. Y
-también dice por qué el bloque se arma **agonista con antagonista**, y no dos
-ejercicios del mismo músculo.
-
-### Dropsets
-Producen hipertrofia comparable a las series tradicionales **en la mitad o un
-tercio del tiempo**, a costa de más esfuerzo percibido, lactato y fatiga
-neuromuscular ([Sødal et al., 2023](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10390395/)).
-La base de evidencia es chica: seis estudios.
-
-**Por qué importa acá:** sostiene usarlos, y también sostiene reservarlos para
-avanzados y para el final del músculo. La fatiga que generan no es gratis.
-
-### Cardio y fuerza en la misma sesión
-Hacer fuerza **antes** que el trabajo aeróbico da mejor resultado en fuerza de
-tren inferior que el orden inverso (~6,9% de diferencia)
-([Eddens et al., 2018](https://pubmed.ncbi.nlm.nih.gov/28917030/)).
-La interferencia se concentra cuando ambas se hacen en la misma sesión y en
-personas ya entrenadas, y más de 30 minutos de aeróbico produce caídas grandes
-de fuerza ([revisión de secuencia](https://pubmed.ncbi.nlm.nih.gov/34878640/)).
-
-**Por qué importa acá:** el cardio va al final, y si pasa de 30 minutos conviene
-separarlo.
-
----
-
-## 4. Cómo se traduce a la base
-
-- Los bloques son `template_exercises.superset_group` (`'A'`, `'B'`, `'C'`…).
-  Ya existe y el armador lo muestra como "Superserie" con 2 y "Circuito" con 3.
-- La pirámide es el array `target_reps`: `{12,10,8,8}`. El texto `reps` se
-  deriva, no se escribe a mano.
-- El dropset no tiene columna propia: va en `technical_note` del ejercicio, con
-  el texto explicando cómo ejecutarlo.
-- El cardio final es un ejercicio más, con `measure_type='time'` y
-  `target_seconds` cuando corresponde medirlo en minutos.
-
----
-
-## 5. Lo que falta decidir
-
-1. **Progresión entre semanas.** Hoy la rutina es la misma las 8 o 12 semanas.
-   ¿Queremos que el objetivo de reps baje y el peso suba por semana, o se deja
-   a criterio del que entrena?
-2. **Semana de descarga.** `routine_assignments.deload_every_weeks` existe y la
-   autoasignación hoy lo manda en `null`. ¿Cada cuántas semanas?
-3. **Rutinas híbridas.** ¿Las agregamos como objetivo propio o alcanza con
-   sumar cardio al final de las de recomposición?
-4. **Bibliografía.** Para los parámetros de arriba no me hace falta cargar
-   libros: los metaanálisis citados cubren volumen, frecuencia, descansos,
-   superseries, dropsets y cardio. Si querés que la app **muestre** el respaldo
-   al usuario, ahí sí conviene definir qué citamos y cómo.
+- Objetivos `descenso_peso`, `salud` y `potencia`: hoy los CHECK de la base admiten cuatro.
+- Ejercicios: elíptico, escaladora, trineo, soga de batida, caminata del granjero, pliometría
+  básica. Varios existen sólo como ejercicios propios de una cuenta.
+- **Los 125 ejercicios globales no tienen video ni imagen.**
+- Cardio de más de 300 s por serie (`SECONDS_RANGE`).
+- El seed cargado tiene planchas, bicicleta y cinta como repeticiones. **No publicar.**

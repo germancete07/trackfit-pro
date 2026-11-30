@@ -80,14 +80,21 @@ export default async function RoutinesPage({
     <div className="px-4 py-5 flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-black text-gray-900">Rutinas</h1>
-        <Link href="/dashboard/templates/new">
-          <Button size="sm">
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            Nueva rutina
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          {profile?.is_admin && (
+            <Link href="/dashboard/routines/official">
+              <Button size="sm" variant="secondary">Oficiales</Button>
+            </Link>
+          )}
+          <Link href="/dashboard/templates/new">
+            <Button size="sm">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Nueva rutina
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <RoutineTabs active="rutinas" />

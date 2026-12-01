@@ -205,6 +205,34 @@ check("sin key no pasa", (await rl("")) === false);
 await deny("cupo de alta no invocable por usuarios", () => U(a1, "select consume_rate_limit('signup','x',9)"));
 await deny("tabla de cupos no legible", () => U(a1, "select * from rate_limits"));
 
+// ── v47 + seed de rutinas oficiales
+for (let k = 0; k < 2; k++) await load("supabase/migration_v47.sql");
+check("v47: todo ejercicio global con equipamiento", (await one("select count(*)::int c from exercise_library where is_global and cardinality(equipment_tags)=0")).c === 0);
+check("v47: no duplica ejercicios", (await one("select count(*)::int c from exercise_library where is_global and name='Elíptico'")).c === 1);
+await deny("objetivo inventado rechazado", () => SVC("update session_templates set goal='x' where is_official returning id"));
+try {
+  await load("supabase/seed_official_routines.sql");
+  const tid = (await one("select id from session_templates where slug='full-body-inicio-2d'")).id;
+  await db.query("insert into sessions(student_id,name,routine_day_id) select $1,'con seed',id from routine_days where template_id=$2 and day_number=1", [solo2, tid]);
+  await db.query("update session_templates set is_published=true where id=$1", [tid]);
+  await load("supabase/seed_official_routines.sql");
+  check("seed: re-correr conserva publicada y el id", (await one("select is_published p from session_templates where id=$1", [tid])).p === true);
+  check("seed: re-correr conserva la sesión", (await one("select count(*)::int c from sessions where name='con seed'")).c === 1);
+} catch (e) { await db.exec("rollback").catch(() => {}); check("seed corre dos veces", false, e.message); }
+const seedQ = async (w) => (await one(`select count(*)::int c from template_exercises te join session_templates t on t.id=te.template_id and t.is_official and t.slug like '%-%d' where ${w}`)).c;
+check("seed: 18 rutinas", (await one("select count(*)::int c from session_templates where is_official and default_weeks is not null")).c === 18);
+check("seed: dosis y series coinciden", await seedQ("cardinality(coalesce(te.target_reps,te.target_seconds)) <> te.sets") === 0);
+check("seed: un solo par de columnas por modo", await seedQ("(te.measure_type='time') <> (te.target_reps is null) or (te.measure_type='reps') <> (te.target_seconds is null)") === 0);
+check("seed: tiempo con ″ real", await seedQ("te.measure_type='time' and te.reps !~ '^[0-9]+″(-[0-9]+″)*$'") === 0);
+if (process.argv.includes("--volumen")) {
+  const r = await db.query(`select t.slug, case when l.m in ('Dorsal','Romboides','Trapecio') then 'Espalda' when l.m like 'Pecho%' then 'Pecho' else l.m end musculo, sum(l.w*te.sets)::float series
+    from template_exercises te join session_templates t on t.id=te.template_id and t.is_official and t.goal in ('hipertrofia','recomposicion')
+    join lateral (select muscle_primary m, 1.0 w from exercise_library where id=te.library_exercise_id union all select muscle_secondary, 0.5 from exercise_library where id=te.library_exercise_id) l on l.m is not null
+    group by 1,2 order by 1,3 desc`);
+  const by = {}; for (const x of r.rows) (by[x.slug] ??= []).push(`${x.musculo} ${x.series}`);
+  for (const [k, v] of Object.entries(by)) console.log(k + ": " + v.join(", "));
+}
+
 // ── Borrar un entrenador conserva el historial
 await db.query("delete from auth.users where id=$1", [A]);
 check("historial sobrevive al borrado del entrenador", (await one("select count(*)::int c from exercise_logs where student_id=$1", [a1])).c === 1

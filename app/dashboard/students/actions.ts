@@ -64,7 +64,7 @@ export async function createStudentAction(formData: FormData) {
 
   const { error: profileErr } = await admin
     .from("profiles")
-    .update({ full_name: fullName, trainer_id: user.id })
+    .update({ full_name: fullName, trainer_id: user.id, signup_source: "trainer_invite" })
     .eq("id", data.user.id);
 
   if (profileErr) {
@@ -134,7 +134,7 @@ export async function inviteStudentAction(formData: FormData) {
   // This is critical — if it fails, the student is orphaned (no trainer_id).
   const { error: profileErr } = await admin
     .from("profiles")
-    .update({ full_name: fullName, trainer_id: user.id })
+    .update({ full_name: fullName, trainer_id: user.id, signup_source: "trainer_invite" })
     .eq("id", data.user.id);
 
   if (profileErr) {

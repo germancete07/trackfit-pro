@@ -71,6 +71,10 @@ ON CONFLICT (slug) WHERE is_official DO UPDATE SET
   goal = EXCLUDED.goal, level = EXCLUDED.level, days_per_week = EXCLUDED.days_per_week,
   duration_minutes = EXCLUDED.duration_minutes, default_weeks = EXCLUDED.default_weeks, equipment = EXCLUDED.equipment;
 
+-- Rehacer días y ejercicios es seguro con rutinas ya asignadas: las sesiones
+-- del alumno copian los ejercicios en \`exercises\`, y \`sessions.routine_day_id\`
+-- es ON DELETE SET NULL (v17), así que la sesión sobrevive y conserva
+-- \`routine_day_name\`, que es lo que lee la app.
 DELETE FROM public.template_exercises te USING public.session_templates t
  WHERE te.template_id = t.id AND t.is_official AND t.slug IN (${list});
 DELETE FROM public.routine_days rd USING public.session_templates t

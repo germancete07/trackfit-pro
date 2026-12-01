@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { todayAR } from "@/lib/dates";
 import { GOAL_LABEL, type TrainingGoal, type TrainingLevel } from "@/lib/types";
+import { CoachCta } from "@/components/shared/CoachCta";
 import { AssignRoutineSheet } from "./AssignRoutineSheet";
 
 export const metadata = { title: "Biblioteca de rutinas · TrackFit Pro" };
@@ -93,7 +94,7 @@ export default async function RoutineLibraryPage({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, trainer_id")
+    .select("role, trainer_id, full_name, fitness_goal")
     .eq("id", user.id)
     .single();
   if (!profile) redirect("/login");
@@ -164,6 +165,10 @@ export default async function RoutineLibraryPage({
         />
         <FilterRow label="Equipamiento" options={EQUIPMENT} current={searchParams} paramKey="equip" />
       </Card>
+
+      {independiente && (
+        <CoachCta fullName={profile.full_name} goal={profile.fitness_goal ?? null} />
+      )}
 
       {!routines || routines.length === 0 ? (
         <EmptyState

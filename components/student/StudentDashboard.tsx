@@ -2,6 +2,7 @@ import { ArrowRight, BatteryLow, Check, CircleCheckBig, Flame } from "lucide-rea
 import Link from "next/link";
 import { OnboardingModal } from "@/components/student/OnboardingModal";
 import { Card } from "@/components/ui/Card";
+import { CoachCta } from "@/components/shared/CoachCta";
 import { Stat } from "@/components/ui/Stat";
 import { formatNumber } from "@/lib/metrics";
 import type { Profile } from "@/lib/types";
@@ -84,9 +85,14 @@ export function StudentDashboard({
           <p className="mt-1 text-sm text-ink-muted">
             {profile.trainer_id
               ? "Cuando tu entrenador te asigne una rutina, la vas a ver acá."
-              : "Pronto vas a poder elegir una rutina de la biblioteca."}
+              : "Elegí una de la biblioteca y se carga sola en tu calendario."}
           </p>
         </Card>
+      )}
+
+      {/* Sólo a quien no tiene entrenador: al que ya tiene uno no se le ofrece otro. */}
+      {!profile.trainer_id && (
+        <CoachCta fullName={profile.full_name} goal={profile.fitness_goal ?? null} />
       )}
 
       <Card className="flex flex-col gap-4">

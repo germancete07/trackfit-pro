@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test:db": "node scripts/test-migrations.mjs",
     "typecheck": "tsc --noEmit",
-    "test:logic": "node scripts/test-logic.mjs"
+    "test:logic": "node scripts/test-logic.mjs",
+    "test:coach": "node scripts/test-coach.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.5.1",

@@ -36,6 +36,10 @@ ON CONFLICT (slug) WHERE is_official DO UPDATE SET
   goal = EXCLUDED.goal, level = EXCLUDED.level, days_per_week = EXCLUDED.days_per_week,
   duration_minutes = EXCLUDED.duration_minutes, default_weeks = EXCLUDED.default_weeks, equipment = EXCLUDED.equipment;
 
+-- Rehacer días y ejercicios es seguro con rutinas ya asignadas: las sesiones
+-- del alumno copian los ejercicios en `exercises`, y `sessions.routine_day_id`
+-- es ON DELETE SET NULL (v17), así que la sesión sobrevive y conserva
+-- `routine_day_name`, que es lo que lee la app.
 DELETE FROM public.template_exercises te USING public.session_templates t
  WHERE te.template_id = t.id AND t.is_official AND t.slug IN ('full-body-inicio-2d', 'full-body-inicio-3d', 'full-body-general-3d', 'full-body-general-4d', 'full-body-avanzado-4d', 'full-body-mancuernas-casa-3d', 'full-body-express-3d', 'descenso-sin-impacto-3d', 'descenso-sin-impacto-4d', 'descenso-fuerza-cardio-4d', 'salud-movilidad-2d', 'fuerza-full-body-3d', 'fuerza-full-body-4d', 'hipertrofia-empuje-traccion-3d', 'hipertrofia-torso-pierna-4d', 'hipertrofia-empuje-traccion-pierna-5d', 'hibrida-fuerza-resistencia-4d', 'potencia-contraste-3d');
 DELETE FROM public.routine_days rd USING public.session_templates t

@@ -213,11 +213,16 @@ await deny("objetivo inventado rechazado", () => SVC("update session_templates s
 try {
   await load("supabase/seed_official_routines.sql");
   const tid = (await one("select id from session_templates where slug='full-body-inicio-2d'")).id;
-  await db.query("insert into sessions(student_id,name,routine_day_id) select $1,'con seed',id from routine_days where template_id=$2 and day_number=1", [solo2, tid]);
+  // Igual que buildSessionRows: la sesión guarda el día desnormalizado.
+  await db.query("insert into sessions(student_id,name,routine_day_id,routine_day_number,routine_day_name) select $1,'con seed',id,day_number,name from routine_days where template_id=$2 and day_number=1", [solo2, tid]);
   await db.query("update session_templates set is_published=true where id=$1", [tid]);
   await load("supabase/seed_official_routines.sql");
   check("seed: re-correr conserva publicada y el id", (await one("select is_published p from session_templates where id=$1", [tid])).p === true);
   check("seed: re-correr conserva la sesión", (await one("select count(*)::int c from sessions where name='con seed'")).c === 1);
+  // sessions.routine_day_id es ON DELETE SET NULL (v17): al rehacer los días la
+  // sesión sobrevive y conserva el nombre denormalizado, que es lo que muestra
+  // la app. Si alguien cambiara ese FK a CASCADE, esta prueba lo caza.
+  check("seed: la sesión conserva el nombre del día", (await one("select routine_day_name n from sessions where name='con seed'")).n === "Día 1");
 } catch (e) { await db.exec("rollback").catch(() => {}); check("seed corre dos veces", false, e.message); }
 const seedQ = async (w) => (await one(`select count(*)::int c from template_exercises te join session_templates t on t.id=te.template_id and t.is_official and t.slug like '%-%d' where ${w}`)).c;
 check("seed: 18 rutinas", (await one("select count(*)::int c from session_templates where is_official and default_weeks is not null")).c === 18);

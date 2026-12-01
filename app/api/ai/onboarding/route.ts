@@ -105,7 +105,13 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const puedeIA = Boolean(process.env.GEMINI_API_KEY) && !limited;
+  // Sin cliente admin no hay forma de contar la cuota, y llamar al modelo sin
+  // contador es gasto sin techo. Mejor responder por reglas: falla CERRADO.
+  // Es justo lo que pasaría en un Preview sin SUPABASE_SERVICE_ROLE_KEY.
+  if (!admin && process.env.GEMINI_API_KEY) {
+    console.warn("[ai/onboarding] Sin cliente admin no se puede medir la cuota: se responde por reglas.");
+  }
+  const puedeIA = Boolean(process.env.GEMINI_API_KEY) && admin !== null && !limited;
   let textos: string[] | null = null;
 
   if (puedeIA) {

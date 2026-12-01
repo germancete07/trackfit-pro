@@ -96,17 +96,35 @@ export async function selfAssignRoutineAction(data: {
     .eq("status", "active")
     .maybeSingle();
 
+  let cancelledIds: string[] = [];
   if (oldAssignment) {
-    await supabase
+    const { data: cancelled } = await supabase
       .from("sessions")
       .update({ status: "cancelled" })
       .eq("assignment_id", oldAssignment.id)
       .in("status", ["pending", "active"])
-      .gte("scheduled_date", todayAR());
+      .gte("scheduled_date", todayAR())
+      .select("id");
+    cancelledIds = (cancelled ?? []).map(s => s.id);
     await supabase
       .from("routine_assignments")
       .update({ status: "cancelled" })
       .eq("id", oldAssignment.id);
+  }
+
+  // El alumno no tiene policy de DELETE sobre routine_assignments: borrar no
+  // afecta ninguna fila y no da error. Por eso se cancela, y se reactiva lo anterior.
+  async function rollback(newId: string | null) {
+    if (newId) {
+      await supabase.from("sessions").delete().eq("assignment_id", newId);
+      await supabase.from("routine_assignments").update({ status: "cancelled" }).eq("id", newId);
+    }
+    if (oldAssignment) {
+      await supabase.from("routine_assignments").update({ status: "active" }).eq("id", oldAssignment.id);
+      if (cancelledIds.length > 0) {
+        await supabase.from("sessions").update({ status: "pending" }).in("id", cancelledIds);
+      }
+    }
   }
 
   const { data: assignment, error: aErr } = await supabase
@@ -126,6 +144,7 @@ export async function selfAssignRoutineAction(data: {
 
   if (aErr || !assignment) {
     console.error("[selfAssign] assignment:", aErr?.message);
+    await rollback(null);
     return { error: "No pudimos asignarte la rutina. Probá de nuevo." };
   }
 
@@ -138,7 +157,7 @@ export async function selfAssignRoutineAction(data: {
   );
 
   if (slots.length === 0) {
-    await supabase.from("routine_assignments").delete().eq("id", assignment.id);
+    await rollback(assignment.id);
     return { error: "Con esa fecha y esos días no queda ninguna sesión. Probá otra combinación." };
   }
 
@@ -150,7 +169,7 @@ export async function selfAssignRoutineAction(data: {
 
   if (sErr || !inserted) {
     console.error("[selfAssign] sessions:", sErr?.message);
-    await supabase.from("routine_assignments").delete().eq("id", assignment.id);
+    await rollback(assignment.id);
     return { error: "No pudimos crear tus sesiones. Probá de nuevo." };
   }
 
@@ -172,8 +191,7 @@ export async function selfAssignRoutineAction(data: {
     if (eErr) {
       // Las sesiones sin ejercicios no sirven para nada: se deshace todo.
       console.error("[selfAssign] exercises:", eErr.message);
-      await supabase.from("sessions").delete().eq("assignment_id", assignment.id);
-      await supabase.from("routine_assignments").delete().eq("id", assignment.id);
+      await rollback(assignment.id);
       return { error: "No pudimos cargar los ejercicios. Probá de nuevo." };
     }
   }

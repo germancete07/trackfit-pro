@@ -4,17 +4,11 @@ import { ArrowLeft, CircleAlert } from "lucide-react";
 import { createAdminClient, isSupabaseAdminConfigError } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
-import type { TrainingGoal, TrainingLevel } from "@/lib/types";
+import { GOAL_LABEL, type TrainingGoal, type TrainingLevel } from "@/lib/types";
 import { PublishToggle } from "./PublishToggle";
 
 export const metadata = { title: "Rutinas oficiales · TrackFit Pro" };
 
-const GOAL_LABEL: Record<string, string> = {
-  hipertrofia: "Hipertrofia",
-  fuerza: "Fuerza",
-  recomposicion: "Recomposición",
-  resistencia: "Resistencia",
-};
 const LEVEL_LABEL: Record<string, string> = {
   beginner: "Principiante",
   intermediate: "Intermedio",
@@ -87,7 +81,7 @@ export default async function OfficialRoutinesPage() {
           .order("day_number"),
         admin
           .from("template_exercises")
-          .select("id, template_id, routine_day_id, name, sets, reps, rest_seconds, sort_order, library_exercise_id")
+          .select("id, template_id, routine_day_id, name, sets, reps, rest_seconds, sort_order, superset_group, technical_note, library_exercise_id")
           .in("template_id", ids)
           .order("sort_order"),
       ])
@@ -162,7 +156,7 @@ export default async function OfficialRoutinesPage() {
                       </div>
                       <p className="text-sm leading-relaxed text-ink-muted">{t.description}</p>
                       <p className="text-xs tabular-nums text-ink-muted">
-                        {GOAL_LABEL[t.goal ?? ""] ?? "—"} · {LEVEL_LABEL[t.level ?? ""] ?? "—"} ·{" "}
+                        {(t.goal ? GOAL_LABEL[t.goal] : "—")} · {LEVEL_LABEL[t.level ?? ""] ?? "—"} ·{" "}
                         {t.days_per_week} días · {t.duration_minutes} min · {t.default_weeks} semanas
                       </p>
                       <p className="text-xs text-ink-muted">{t.equipment.join(", ")}</p>
@@ -195,7 +189,15 @@ export default async function OfficialRoutinesPage() {
                                 key={e.id}
                                 className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"
                               >
-                                <span className="text-ink">{e.name}</span>
+                                <span className="min-w-0 text-ink">
+                                  {e.superset_group && (
+                                    <span className="mr-1.5 font-bold text-accent">{e.superset_group}</span>
+                                  )}
+                                  {e.name}
+                                  {e.technical_note && (
+                                    <span className="block text-xs text-ink-muted">{e.technical_note}</span>
+                                  )}
+                                </span>
                                 <span className="tabular-nums text-xs text-ink-muted">
                                   {e.sets}×{e.reps} · {e.rest_seconds}s
                                 </span>

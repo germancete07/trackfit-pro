@@ -5,17 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { todayAR } from "@/lib/dates";
-import type { TrainingGoal, TrainingLevel } from "@/lib/types";
+import { GOAL_LABEL, type TrainingGoal, type TrainingLevel } from "@/lib/types";
 import { AssignRoutineSheet } from "./AssignRoutineSheet";
 
 export const metadata = { title: "Biblioteca de rutinas · TrackFit Pro" };
 
-const GOALS: [TrainingGoal, string][] = [
-  ["hipertrofia", "Hipertrofia"],
-  ["fuerza", "Fuerza"],
-  ["recomposicion", "Recomposición"],
-  ["resistencia", "Resistencia"],
-];
+const GOALS = Object.entries(GOAL_LABEL) as [TrainingGoal, string][];
 
 const LEVELS: [TrainingLevel, string][] = [
   ["beginner", "Principiante"],
@@ -35,7 +30,6 @@ const EQUIPMENT: [string, string][] = [
 ];
 
 const LEVEL_LABEL: Record<string, string> = Object.fromEntries(LEVELS);
-const GOAL_LABEL: Record<string, string> = Object.fromEntries(GOALS);
 
 type Search = { goal?: string; level?: string; days?: string; equip?: string };
 
@@ -123,8 +117,6 @@ export default async function RoutineLibraryPage({
     const n = parseInt(searchParams.days, 10);
     if (!isNaN(n)) query = query.eq("days_per_week", n);
   }
-  // `contains` sobre el text[] usa el índice GIN de equipment_tags en la
-  // biblioteca de ejercicios; acá es un array chico, así que alcanza y sobra.
   if (searchParams.equip) query = query.contains("equipment", [searchParams.equip]);
 
   const { data: routines } = await query
@@ -197,7 +189,7 @@ export default async function RoutineLibraryPage({
                   <div className="flex items-center gap-1.5">
                     <Dumbbell className="h-3.5 w-3.5" aria-hidden />
                     <dt className="sr-only">Objetivo</dt>
-                    <dd>{GOAL_LABEL[r.goal ?? ""] ?? r.goal}</dd>
+                    <dd>{GOAL_LABEL[r.goal as TrainingGoal] ?? r.goal}</dd>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden />

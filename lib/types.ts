@@ -2,10 +2,22 @@ export type Role = "trainer" | "student";
 
 /**
  * Objetivo de entrenamiento. Replica el CHECK de la base
- * (`profiles_fitness_goal_check` y `session_templates_goal_check`, migrations
- * v41/v42): si se agrega un valor acá, hay que agregarlo también en el CHECK.
+ * (`profiles_fitness_goal_check` y `session_templates_goal_check`, ampliados en
+ * v47): si se agrega un valor acá, hay que agregarlo también en el CHECK.
  */
-export type TrainingGoal = "hipertrofia" | "fuerza" | "recomposicion" | "resistencia";
+export type TrainingGoal =
+  | "hipertrofia" | "fuerza" | "recomposicion" | "resistencia"
+  | "descenso_peso" | "salud" | "potencia"; // v47
+
+export const GOAL_LABEL: Record<TrainingGoal, string> = {
+  salud: "Salud general",
+  descenso_peso: "Descenso de peso",
+  recomposicion: "Recomposición",
+  hipertrofia: "Hipertrofia",
+  fuerza: "Fuerza",
+  resistencia: "Resistencia",
+  potencia: "Potencia",
+};
 
 /** Nivel. Replica `session_templates_level_check` (v41). */
 export type TrainingLevel = "beginner" | "intermediate" | "advanced";

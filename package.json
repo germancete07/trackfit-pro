@@ -10,9 +10,11 @@
     "test:db": "node scripts/test-migrations.mjs",
     "typecheck": "tsc --noEmit",
     "test:logic": "node scripts/test-logic.mjs",
-    "test:coach": "node scripts/test-coach.mjs"
+    "test:coach": "node scripts/test-coach.mjs",
+    "test:recommend": "node scripts/test-recommend.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@react-pdf/renderer": "^4.5.1",
     "@supabase/ssr": "^0.5.1",
     "@supabase/supabase-js": "^2.45.4",

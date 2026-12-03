@@ -255,6 +255,13 @@ export default async function DashboardPage() {
     return { date: dateStr, label: labels[dow], trained: completedDates.has(dateStr), isToday: dateStr === today };
   });
 
+  // El alumno sin entrenador pasa primero por el wizard: sin objetivo ni
+  // equipamiento no hay nada que recomendarle. El que tiene entrenador no,
+  // porque su rutina la arma él.
+  if (!profile.trainer_id && !profile.fitness_onboarded_at) {
+    redirect("/dashboard/onboarding/fitness");
+  }
+
   // Onboarding — fetch trainer name if needed
   const showOnboarding = !profile.onboarding_completed;
   let trainerName = "Tu entrenador";

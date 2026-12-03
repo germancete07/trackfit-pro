@@ -15,14 +15,15 @@ export default async function LoginPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 flex flex-col items-center justify-center p-4" style={{ colorScheme: "light" }}>
       <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
+        {/* Logo: es también la vuelta a la home, igual que en /register. Sin esto,
+            desde el login no se sale a ningún lado salvo editando la URL. */}
+        <Link href="/" className="flex flex-col items-center mb-8 transition-opacity hover:opacity-90">
           <div className="h-16 w-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mb-3 shadow-lg">
             <span className="text-white text-2xl font-black">TF</span>
           </div>
           <h1 className="text-white text-2xl font-black">TrackFit Pro</h1>
           <p className="text-white/70 text-sm mt-1">Entrenamiento personalizado</p>
-        </div>
+        </Link>
 
         {/* Registered success banner */}
         {searchParams.registered === "1" && (

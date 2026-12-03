@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { TrainingGoal, TrainingLevel } from "@/lib/types";
 
@@ -59,6 +58,10 @@ export async function saveFitnessProfileAction(
     return { error: "No pudimos guardar tus datos. Probá de nuevo." };
   }
 
-  revalidatePath("/dashboard");
+  // Ojo: NADA de revalidatePath acá. Esto corre desde el wizard, que vive en
+  // /dashboard/onboarding/fitness; revalidar refresca la ruta actual y su guard
+  // ("si ya onboardeó, redirect a /dashboard") se cumple recién guardado, así
+  // que expulsa antes de que se vea la recomendación. El refresco lo hace el
+  // cliente al salir, que es cuando el dashboard tiene que verse nuevo.
   return { ok: true };
 }

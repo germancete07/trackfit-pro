@@ -24,7 +24,7 @@ export const runtime = "nodejs";
 const CUPO_USUARIO = 3;
 const CUPO_GLOBAL = 300;
 
-const MODELO = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODELO = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 type Respuesta = {
   source: "ai" | "rules";

@@ -204,7 +204,7 @@ export function FitnessOnboarding({ firstName }: { firstName: string }) {
                 Guardamos tus datos, pero todavía no hay rutinas publicadas que encajen.
                 Mirá la biblioteca y elegí la que más te guste.
               </p>
-              <Button onClick={() => router.push("/dashboard/routine-library")}>Ver la biblioteca</Button>
+              <Button onClick={() => { router.push("/dashboard/routine-library"); router.refresh(); }}>Ver la biblioteca</Button>
             </Card>
           ) : (
             <>
@@ -228,7 +228,7 @@ export function FitnessOnboarding({ firstName }: { firstName: string }) {
               ))}
               <button
                 type="button"
-                onClick={() => router.push("/dashboard/routine-library")}
+                onClick={() => { router.push("/dashboard/routine-library"); router.refresh(); }}
                 className="min-h-11 text-sm font-semibold text-accent hover:underline"
               >
                 Prefiero elegir yo

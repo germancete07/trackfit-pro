@@ -17,7 +17,7 @@ Referencia de arquitectura y convenciones. Mantener corto: esto se carga en cada
 
 ### Tablas principales
 - `profiles` — usuarios (trainers y students)
-- `sessions` — sesiones de entrenamiento programadas (status: pending/active/completed)
+- `sessions` — sesiones de entrenamiento programadas (status: pending/active/completed). Dos columnas de texto libre con direcciones opuestas: **`notes`** la escribe el entrenador para el alumno, **`student_note`** (v48) la deja el alumno para su entrenador. No mezclarlas. `student_note` está en la lista blanca del guard y el trigger de sesión completada la menciona en la notificación si está cargada al momento de cerrar.
 - `exercise_logs` — **una fila por ejercicio, alumno y sesión** (`UNIQUE(exercise_id, student_id)`); las series van en arrays (`actual_reps`, `actual_seconds`, `actual_weights` desde v42). `weight_kg` = máximo de la sesión.
 - `session_templates` / `routine_assignments` — rutinas y su asignación a alumnos, con días y ejercicios
 - `notifications` — insertadas por triggers SQL (ver abajo), consumidas por `NotificationBell.tsx` / `NotificationsView.tsx`

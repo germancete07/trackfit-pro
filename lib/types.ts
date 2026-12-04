@@ -150,6 +150,8 @@ export interface Session {
   name: string;
   scheduled_date: string | null;
   notes: string | null;
+  /** Nota del alumno para su entrenador (v48). sessions.notes es la inversa. */
+  student_note: string | null;
   status: "pending" | "active" | "completed" | "cancelled";
   assignment_id: string | null;
   cycle_day: number | null;

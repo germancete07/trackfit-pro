@@ -1,4 +1,4 @@
-import { Pin } from "lucide-react";
+import { Pin, MessageCircle } from "lucide-react";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -48,6 +48,19 @@ export default async function SessionDetailPage({ params }: { params: { id: stri
       {session.notes && (
         <Card padding="sm" className="bg-amber-50 border-amber-100">
           <p className="text-xs text-amber-700">{session.notes}</p>
+        </Card>
+      )}
+
+      {/* Nota del alumno (v48). Al revés que session.notes, que la escribís vos. */}
+      {session.student_note && (
+        <Card padding="sm" className="flex gap-2 border-brand-100 bg-brand-50">
+          <MessageCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-brand-500" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-brand-700">
+              Nota de {(session.student as any)?.full_name?.split(" ")[0] ?? "tu alumno"}
+            </p>
+            <p className="mt-0.5 whitespace-pre-wrap text-xs text-brand-700">{session.student_note}</p>
+          </div>
         </Card>
       )}
 

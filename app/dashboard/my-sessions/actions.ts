@@ -4,6 +4,35 @@ import { revalidatePath } from "next/cache";
 import { mondayOf, todayAR } from "@/lib/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+/**
+ * Guarda la nota que el alumno le deja a su entrenador sobre esta sesión.
+ *
+ * Va aparte de finishSessionAction a propósito: el alumno la escribe mientras
+ * entrena, no sólo al cerrar, y así sobrevive a que cierre la app. Si la deja
+ * antes de terminar —el caso normal— ya está en la fila cuando el status pasa
+ * a completed, que es cuando el trigger arma la notificación.
+ *
+ * La columna la autoriza el guard de v48; acá se reafirma el dueño en el UPDATE.
+ */
+export async function saveSessionNoteAction(sessionId: string, note: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "No autenticado" };
+
+  const limpia = note.trim().slice(0, 1000);
+
+  const { error } = await supabase
+    .from("sessions")
+    .update({ student_note: limpia || null })
+    .eq("id", sessionId)
+    .eq("student_id", user.id);
+
+  if (error) return { error: "No pudimos guardar la nota. Probá de nuevo." };
+
+  revalidatePath(`/dashboard/my-sessions/${sessionId}`);
+  return { ok: true as const };
+}
+
 export async function finishSessionAction(sessionId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

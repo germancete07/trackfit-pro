@@ -238,6 +238,23 @@ if (process.argv.includes("--volumen")) {
   for (const [k, v] of Object.entries(by)) console.log(k + ": " + v.join(", "));
 }
 
+// ── v48: nota del alumno al entrenador
+for (let k = 0; k < 2; k++) await load("supabase/migration_v48.sql");
+const nota = "cambié el press plano por mancuernas, me molestaba la muñeca";
+await allow("alumno deja nota en su sesión", () => U(a1, "update sessions set student_note=$2 where id=$1 returning id", [ses, nota]));
+await deny("otro alumno no escribe nota ajena", () => U(a2, "update sessions set student_note='mía' where id=$1 returning id", [ses]));
+await deny("el guard sigue cerrado al resto", () => U(a1, "update sessions set name='otro' where id=$1 returning id", [ses]));
+await deny("tope de 1000 caracteres", () => SVC("update sessions set student_note=repeat('x',1001) where id=$1 returning id", [ses]));
+// Sesión nueva para la notificación: la vieja ya notificó y la dedupe por
+// (user_id, reference_id) no deja repetir.
+const sN = (await U(A, "insert into sessions(trainer_id,student_id,name) values($1,$2,'con nota') returning id", [A, a1])).rows[0].id;
+await U(a1, "update sessions set student_note=$2 where id=$1", [sN, nota]);
+await U(a1, "update sessions set status='completed' where id=$1", [sN]);
+check("la notificación avisa que hay nota", /te dejó una nota/.test((await one("select message from notifications where reference_id=$1", [sN])).message));
+const sS = (await U(A, "insert into sessions(trainer_id,student_id,name) values($1,$2,'sin aviso') returning id", [A, a1])).rows[0].id;
+await U(a1, "update sessions set status='completed' where id=$1", [sS]);
+check("sin nota la notificación no la menciona", !/te dejó una nota/.test((await one("select message from notifications where reference_id=$1", [sS])).message));
+
 // ── Borrar un entrenador conserva el historial
 await db.query("delete from auth.users where id=$1", [A]);
 check("historial sobrevive al borrado del entrenador", (await one("select count(*)::int c from exercise_logs where student_id=$1", [a1])).c === 1

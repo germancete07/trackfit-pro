@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft, BatteryLow, Check, CloudOff, RefreshCw } from "lucide-react";
+import { ArrowLeft, BatteryLow, Check, CloudOff, MessageCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { finishSessionAction, notifyPRAction } from "@/app/dashboard/my-sessions/actions";
+import { finishSessionAction, notifyPRAction, saveSessionNoteAction } from "@/app/dashboard/my-sessions/actions";
 import { useTimer } from "@/components/shared/TimerContext";
 import { useToast } from "@/components/shared/ToastProvider";
 import { SessionComplete } from "@/components/student/SessionComplete";
@@ -13,6 +13,7 @@ import { useSessionLog, type SaveStatus } from "@/components/training/useSession
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { Textarea } from "@/components/ui/Textarea";
 import { averageRpe, bestMark, exerciseKey, formatMark, isRecord, setsVolume } from "@/lib/metrics";
 import {
   checkSet, isExerciseDone, stateSets, type PreviousMarks, type SetState, type TrainingExercise,
@@ -71,6 +72,9 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName, 
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState(session.student_note ?? "");
+  const [savingNote, setSavingNote] = useState(false);
 
   // Pantalla completa: oculta la navegación mientras se entrena
   useEffect(() => {
@@ -158,6 +162,21 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName, 
     }
   }
 
+  async function saveNote() {
+    if (savingNote) return;
+    setSavingNote(true);
+    try {
+      const result = await saveSessionNoteAction(session.id, note);
+      if (result && "error" in result && result.error) { showToast(result.error, "error"); return; }
+      setNoteOpen(false);
+      showToast("Nota guardada. Tu profe la va a ver con esta sesión.", "success");
+    } catch {
+      showToast("No pudimos guardar la nota. Revisá tu conexión.", "error");
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
   const video = exercises.find(ex => ex.id === videoId);
   const videoUrl = (ex: TrainingExercise) =>
     getYoutubeEmbedUrl(ex.youtube_url ?? ex.exercise_library?.youtube_url ?? "");
@@ -238,7 +257,17 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName, 
           );
         })}
 
-        <div className="pt-3">
+        <div className="flex flex-col gap-2 pt-3">
+          {/* Lo que no entra en los números: un ejercicio cambiado, una molestia.
+              Queda disponible también con la sesión cerrada. */}
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            <MessageCircle className="h-4 w-4 flex-shrink-0" aria-hidden />
+            {note.trim() ? "Editar la nota para tu profe" : "Dejarle una nota a tu profe"}
+          </button>
           {isCompleted ? (
             <Link
               href="/dashboard/my-sessions"
@@ -290,6 +319,32 @@ export function ExerciseLogger({ session, exercises, studentId, routineDayName, 
           Te {totalSets - doneSets === 1 ? "queda 1 serie" : `quedan ${totalSets - doneSets} series`} sin completar.
           Se guarda solo lo que tildaste.
         </p>
+      </Sheet>
+
+      <Sheet
+        open={noteOpen}
+        onClose={() => setNoteOpen(false)}
+        title="Nota para tu profe"
+        footer={
+          <Button size="lg" className="w-full" loading={savingNote} onClick={() => void saveNote()}>
+            Guardar nota
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-ink-muted">
+            Contale lo que no entra en los números: si cambiaste un ejercicio, si algo te molestó,
+            si tuviste que cortar antes. La va a ver junto a esta sesión.
+          </p>
+          <Textarea
+            label="¿Qué querés contarle?"
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            maxLength={1000}
+            rows={5}
+            placeholder="Cambié el press plano por mancuernas, me molestaba la muñeca."
+          />
+        </div>
       </Sheet>
 
       {finished && (
